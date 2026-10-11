@@ -54,6 +54,12 @@
     .day.selected .dot { background:#fff; }
     .calendar-legend { display:flex; align-items:center; gap:7px; margin-top:12px; color:var(--muted); font-size:11px; }
     .legend-dot { width:8px; height:8px; background:var(--green); border-radius:50%; }
+    .day.is-holiday:not(.selected) { color:var(--red); }
+    .day .holiday-label { display:block; width:calc(100% - 4px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--red); font-size:9px; line-height:11px; font-weight:600; }
+    .day.selected .holiday-label { color:#f1d9d9; }
+    .holiday-status { font-size:12px; line-height:1.55; color:var(--muted); margin:0; }
+    .holiday-source { color:var(--muted); font-size:11px; text-decoration:underline; }
+    .selected-holiday { color:var(--red) !important; font-weight:700; margin-top:5px !important; }
     .editor-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:15px; }
     .editor-head h2 { font-size:16px; margin:0 0 4px; }
     .editor-head p { font-size:12px; color:var(--muted); margin:0; }
@@ -117,8 +123,15 @@
         <div class="calendar-legend"><span class="legend-dot"></span><span>초록색은 근무 기록이 있는 날</span></div>
       </section>
 
+      <section class="card holiday-card">
+        <div class="section-title"><h2>공휴일</h2><button class="btn" id="downloadHolidays" type="button">2026년 공휴일 받기</button></div>
+        <p class="holiday-status" id="holidayStatus">원할 때 연도별 공휴일을 받아 두세요. 한 번 저장하면 인터넷이 없어도 달력에 표시돼요.</p>
+        <p class="helper" style="margin:8px 0 0">버튼을 누를 때만 해당 연도 데이터를 내려받아요. 매달 자동으로 데이터를 받지 않아요.</p>
+        <a class="holiday-source" href="https://github.com/hyunbinseo/holidays-kr" target="_blank" rel="noopener noreferrer">공휴일 데이터 출처 및 안내</a>
+      </section>
+
       <section class="card">
-        <div class="editor-head"><div><h2 id="editorTitle">10월 9일 금요일</h2><p>출근 시간은 실제 시간으로 수정할 수 있어요.</p></div><span class="record-tag" id="recordTag">기록 없음</span></div>
+        <div class="editor-head"><div><h2 id="editorTitle">10월 9일 금요일</h2><p>출근 시간은 실제 시간으로 수정할 수 있어요.</p><p class="selected-holiday hidden" id="selectedHoliday"></p></div><span class="record-tag" id="recordTag">기록 없음</span></div>
         <div class="time-fields">
           <div class="field"><label for="startTime">출근 시간</label><input type="time" id="startTime" aria-label="출근 시간"></div>
           <div class="field"><label for="endTime">퇴근 시간</label><input type="time" id="endTime" aria-label="퇴근 시간"></div>
@@ -153,9 +166,14 @@
   (() => {
     'use strict';
     const STORAGE_KEY = 'workday-calendar-v1';
+    const HOLIDAY_STORAGE_KEY = 'workday-calendar-holidays-v1';
     const $ = (id) => document.getElementById(id);
     const dayNames = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
     let entries = loadEntries();
+    let holidaysByYear = loadHolidayData();
+    let holidayLoadingYear = null;
+    let holidayNoticeYear = null;
+    let holidayNotice = '';
     let selectedDate = todayKey();
     let visibleYear = Number(selectedDate.slice(0,4));
     let visibleMonth = Number(selectedDate.slice(5,7));
@@ -170,11 +188,121 @@
     function currentTime() { return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()); }
     function dateObj(key) { const [y,m,d] = key.split('-').map(Number); return new Date(y,m-1,d,12,0,0); }
     function dateKey(y,m,d) { return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
-    function loadEntries() {
-      try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return data && typeof data === 'object' && !Array.isArray(data) ? data : {}; }
-      catch { return {}; }
+    function hasNativeWorkdayBridge() {
+      return typeof window.WorkdayBridge !== 'undefined'
+        && typeof window.WorkdayBridge.getEntriesJson === 'function'
+        && typeof window.WorkdayBridge.saveEntriesJson === 'function';
     }
-    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    function loadEntries() {
+      try {
+        if (hasNativeWorkdayBridge()) {
+          const nativeRaw = window.WorkdayBridge.getEntriesJson() || '{}';
+          const nativeData = JSON.parse(nativeRaw);
+          if (nativeData && typeof nativeData === 'object' && !Array.isArray(nativeData) && Object.keys(nativeData).length) return nativeData;
+          // This only migrates an existing WebView-local copy. Chrome's PWA storage is separate and must be imported via backup.
+          const localData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if (localData && typeof localData === 'object' && !Array.isArray(localData) && Object.keys(localData).length) {
+            window.WorkdayBridge.saveEntriesJson(JSON.stringify(localData));
+            return localData;
+          }
+          return {};
+        }
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      } catch { return {}; }
+    }
+    function persist() {
+      const serialized = JSON.stringify(entries);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      if (hasNativeWorkdayBridge()) window.WorkdayBridge.saveEntriesJson(serialized);
+    }
+    function loadHolidayData() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(HOLIDAY_STORAGE_KEY) || '{}');
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+        const clean = {};
+        for (const [year, record] of Object.entries(raw)) {
+          if (!/^\d{4}$/.test(year) || !record || typeof record !== 'object' || !record.entries || typeof record.entries !== 'object') continue;
+          const dated = {};
+          for (const [date, value] of Object.entries(record.entries)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(`${year}-`)) continue;
+            const names = Array.isArray(value) ? value : (typeof value === 'string' ? [value] : []);
+            const validNames = names.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim());
+            if (validNames.length) dated[date] = validNames;
+          }
+          if (Object.keys(dated).length) clean[year] = { fetchedAt: typeof record.fetchedAt === 'string' ? record.fetchedAt : '', entries: dated };
+        }
+        return clean;
+      } catch { return {}; }
+    }
+    function persistHolidayData() { localStorage.setItem(HOLIDAY_STORAGE_KEY, JSON.stringify(holidaysByYear)); }
+    function holidayNamesForDate(key) {
+      const names = holidaysByYear[key.slice(0,4)]?.entries?.[key];
+      return Array.isArray(names) ? names : (typeof names === 'string' && names ? [names] : []);
+    }
+    function holidayDateCount(year) { return Object.keys(holidaysByYear[String(year)]?.entries || {}).length; }
+    function renderHolidayControls() {
+      const year = String(visibleYear);
+      const cached = holidaysByYear[year];
+      const button = $('downloadHolidays');
+      button.disabled = holidayLoadingYear === visibleYear;
+      button.textContent = holidayLoadingYear === visibleYear ? '공휴일 받는 중…' : (cached ? `${year}년 공휴일 새로 받기` : `${year}년 공휴일 받기`);
+      const status = $('holidayStatus');
+      if (holidayNoticeYear === visibleYear && holidayNotice) { status.textContent = holidayNotice; return; }
+      if (cached) {
+        const fetched = cached.fetchedAt ? new Intl.DateTimeFormat('ko-KR', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }).format(new Date(cached.fetchedAt)) : '날짜 정보 없음';
+        status.textContent = `${holidayDateCount(visibleYear)}일의 공휴일 데이터를 저장했어요 · 마지막 받기: ${fetched}. 새로 받으면 최신 목록으로 바뀝니다.`;
+      } else {
+        status.textContent = '원할 때 연도별 공휴일을 받아 두세요. 한 번 저장하면 인터넷이 없어도 달력에 표시돼요.';
+      }
+    }
+    function normalizeHolidayData(raw, year) {
+      let source = raw;
+      if (raw && typeof raw === 'object' && raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) source = raw.data;
+      if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('공휴일 데이터 형식이 예상과 달라요.');
+      const result = {};
+      for (const [date, value] of Object.entries(source)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(`${year}-`)) continue;
+        const names = Array.isArray(value) ? value : (typeof value === 'string' ? [value] : []);
+        const validNames = names.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim());
+        if (validNames.length) result[date] = validNames;
+      }
+      if (!Object.keys(result).length) throw new Error('해당 연도의 공휴일 자료가 없거나 아직 공개되지 않았어요.');
+      return result;
+    }
+    async function fetchYearHolidays() {
+      if (holidayLoadingYear !== null) return;
+      const year = visibleYear;
+      holidayLoadingYear = year; holidayNoticeYear = year; holidayNotice = `${year}년 공휴일 데이터를 받는 중이에요…`; renderHolidayControls();
+      const urls = [
+        `https://holidays.hyunbin.page/${year}.json`,
+        `https://cdn.jsdelivr.net/gh/hyunbinseo/holidays-kr@main/public/${year}.json`
+      ];
+      let downloaded = null; let lastError = null;
+      try {
+        for (const url of urls) {
+          try {
+            const response = await fetch(url, { cache:'no-store', headers:{ Accept:'application/json' } });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            downloaded = normalizeHolidayData(await response.json(), year);
+            break;
+          } catch (error) { lastError = error; }
+        }
+        if (!downloaded) throw lastError || new Error('공휴일 데이터를 받을 수 없어요.');
+        holidaysByYear[String(year)] = { fetchedAt:new Date().toISOString(), entries:downloaded };
+        persistHolidayData(); holidayNotice = ''; holidayNoticeYear = null;
+        renderAll(); showToast(`${year}년 공휴일 ${Object.keys(downloaded).length}일을 저장했어요`);
+      } catch (error) {
+        holidayNoticeYear = year;
+        holidayNotice = holidaysByYear[String(year)]
+          ? '새 공휴일 데이터를 받지 못했어요. 전에 저장한 목록을 계속 표시합니다.'
+          : '받기에 실패했어요. 와이파이나 인터넷 연결을 확인하거나, 해당 연도의 자료가 공개됐는지 확인해 주세요.';
+        renderHolidayControls();
+        showToast('공휴일 데이터를 받지 못했어요');
+      } finally {
+        holidayLoadingYear = null; renderHolidayControls();
+      }
+    }
     function formatTitle(key, withYear=false) {
       const d = dateObj(key); const m = d.getMonth()+1; const day = d.getDate();
       return `${withYear ? d.getFullYear()+'년 ' : ''}${m}월 ${day}일 ${dayNames[d.getDay()]}`;
@@ -185,7 +313,7 @@
     function monthName(y,m) { return `${y}년 ${m}월`; }
     function showToast(message) { const t=$('toast'); t.textContent=message; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
     function hasEntry(key) { return Object.prototype.hasOwnProperty.call(entries,key); }
-    function renderAll() { renderHeader(); renderCalendar(); renderEditor(); renderRecords(); }
+    function renderAll() { renderHeader(); renderCalendar(); renderEditor(); renderRecords(); renderHolidayControls(); }
     function renderHeader() {
       const key=todayKey();
       $('todayDate').textContent=formatTitle(key,true);
@@ -202,19 +330,23 @@
       for(let i=0;i<first;i++){ const empty=document.createElement('div'); empty.className='day empty'; empty.setAttribute('aria-hidden','true'); grid.appendChild(empty); }
       const today=todayKey();
       for(let day=1;day<=total;day++){
-        const key=dateKey(visibleYear,visibleMonth,day); const entry=entries[key];
+        const key=dateKey(visibleYear,visibleMonth,day); const entry=entries[key]; const holidayNames=holidayNamesForDate(key); const holidayText=holidayNames.join(' · ');
         const b=document.createElement('button'); b.type='button'; b.className='day';
-        if(entry) b.classList.add('has-record'); if(key===today) b.classList.add('today'); if(key===selectedDate) b.classList.add('selected');
-        b.setAttribute('aria-label',`${formatTitle(key)}${entry?' 근무 기록 있음':''}`); b.setAttribute('aria-pressed',key===selectedDate?'true':'false');
+        if(entry) b.classList.add('has-record'); if(holidayNames.length) b.classList.add('is-holiday'); if(key===today) b.classList.add('today'); if(key===selectedDate) b.classList.add('selected');
+        b.setAttribute('aria-label',`${formatTitle(key)}${entry?' 근무 기록 있음':''}${holidayText?` 공휴일 ${holidayText}`:''}`); if(holidayText) b.title=holidayText; b.setAttribute('aria-pressed',key===selectedDate?'true':'false');
         const num=document.createElement('span'); num.className='num'; num.textContent=day;
+        if(holidayText){ const label=document.createElement('span'); label.className='holiday-label'; label.textContent=holidayText; b.append(num,label); } else { b.append(num); }
         const dot=document.createElement('span'); dot.className='dot';
-        b.append(num,dot); b.addEventListener('click',()=>{selectedDate=key;renderCalendar();renderEditor();}); grid.appendChild(b);
+        b.append(dot); b.addEventListener('click',()=>{selectedDate=key;renderCalendar();renderEditor();}); grid.appendChild(b);
       }
       $('monthCount').textContent=`${monthEntries().length}일 근무`;
     }
     function renderEditor() {
       $('editorTitle').textContent=formatTitle(selectedDate);
       const entry=entries[selectedDate];
+      const selectedHolidayNames=holidayNamesForDate(selectedDate);
+      $('selectedHoliday').textContent=selectedHolidayNames.length ? `공휴일: ${selectedHolidayNames.join(' · ')}` : '';
+      $('selectedHoliday').classList.toggle('hidden',!selectedHolidayNames.length);
       $('startTime').value=entry?.start || ''; $('endTime').value=entry?.end || '';
       $('recordTag').textContent=entry?'근무 기록 있음':'기록 없음'; $('recordTag').classList.toggle('done',!!entry);
       $('deleteRecord').disabled=!entry; $('deleteRecord').style.opacity=entry?'1':'.45';
@@ -250,8 +382,9 @@
       renderRecords();
       showToast(newestFirst?'이번 달 기록을 최신순으로 정렬했어요':'이번 달 기록을 오래된순으로 정렬했어요');
     });
-    $('prevMonth').addEventListener('click',()=>{visibleMonth--;if(visibleMonth<1){visibleMonth=12;visibleYear--;}renderCalendar();renderRecords();});
-    $('nextMonth').addEventListener('click',()=>{visibleMonth++;if(visibleMonth>12){visibleMonth=1;visibleYear++;}renderCalendar();renderRecords();});
+    $('downloadHolidays').addEventListener('click',fetchYearHolidays);
+    $('prevMonth').addEventListener('click',()=>{visibleMonth--;if(visibleMonth<1){visibleMonth=12;visibleYear--;}renderCalendar();renderRecords();renderHolidayControls();});
+    $('nextMonth').addEventListener('click',()=>{visibleMonth++;if(visibleMonth>12){visibleMonth=1;visibleYear++;}renderCalendar();renderRecords();renderHolidayControls();});
     $('saveRecord').addEventListener('click',()=>{
       const start=$('startTime').value;const end=$('endTime').value;
       if(start && end && end < start && !confirm('퇴근 시간이 출근 시간보다 이른 시간으로 입력되어 있어요. 자정을 넘겨 일한 경우라면 저장해도 괜찮아요. 계속할까요?')) return;
@@ -284,20 +417,36 @@
       const text=rows.map(r=>{const d=dateObj(r.date);return `${d.getMonth()+1}월 ${d.getDate()}일 (출근 ${r.start||'미입력'}, 퇴근 ${r.end||'미입력'})`;}).join('\n');copyText(text,'복사할 근무일이 아직 없어요.');
     });
     $('exportData').addEventListener('click',()=>{
-      const payload={app:'근무일 달력',version:1,exportedAt:new Date().toISOString(),entries};
-      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('백업 파일을 저장했어요');
+      const payload={app:'근무일 달력',version:2,exportedAt:new Date().toISOString(),entries,holidaysByYear};
+      const json=JSON.stringify(payload,null,2);
+      if(hasNativeWorkdayBridge() && typeof window.WorkdayBridge.downloadBackup === 'function') {
+        window.WorkdayBridge.downloadBackup(json);
+        showToast('백업 파일을 저장할 위치를 선택해 주세요.');
+        return;
+      }
+      const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('백업 파일을 저장했어요');
     });
     $('importDataButton').addEventListener('click',()=>$('importData').click());
     $('importData').addEventListener('change',async e=>{
       const file=e.target.files?.[0];if(!file)return;
       try { const raw=JSON.parse(await file.text());const imported=raw.entries&&typeof raw.entries==='object'?raw.entries:raw;
         const valid={};for(const [key,val] of Object.entries(imported)){if(/^\d{4}-\d{2}-\d{2}$/.test(key)&&val&&typeof val==='object'){valid[key]={start:typeof val.start==='string'?val.start:'',end:typeof val.end==='string'?val.end:''};}}
-        if(!Object.keys(valid).length)throw new Error('no entries');
-        if(confirm(`${Object.keys(valid).length}개 날짜의 기록을 가져올까요? 같은 날짜의 기존 기록은 백업 파일 내용으로 바뀝니다.`)){entries={...entries,...valid};persist();renderAll();showToast('백업 기록을 가져왔어요');}
-      } catch { alert('올바른 근무일 백업 JSON 파일이 아니에요.'); }
+        const importedHolidays=raw.holidaysByYear&&typeof raw.holidaysByYear==='object'?raw.holidaysByYear:{};
+        const validHolidays={}; for(const [year,record] of Object.entries(importedHolidays)){ if(!/^\d{4}$/.test(year)||!record||typeof record!=='object'||!record.entries||typeof record.entries!=='object')continue; const dated={}; for(const [date,value] of Object.entries(record.entries)){ if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date.startsWith(`${year}-`)){ const names=Array.isArray(value)?value:(typeof value==='string'?[value]:[]); const safe=names.filter(name=>typeof name==='string'&&name.trim()).map(name=>name.trim()); if(safe.length)dated[date]=safe; }} if(Object.keys(dated).length)validHolidays[year]={fetchedAt:typeof record.fetchedAt==='string'?record.fetchedAt:'',entries:dated}; }
+        if(!Object.keys(valid).length&&!Object.keys(validHolidays).length)throw new Error('no entries');
+        if(confirm(`${Object.keys(valid).length}개 근무일과 ${Object.keys(validHolidays).length}개 연도의 공휴일 데이터를 가져올까요? 같은 날짜의 기존 근무 기록은 백업 파일 내용으로 바뀝니다.`)){entries={...entries,...valid};holidaysByYear={...holidaysByYear,...validHolidays};persist();persistHolidayData();renderAll();showToast('백업 데이터를 가져왔어요');}
+      } catch { alert('올바른 근무일 달력 백업 JSON 파일이 아니에요.'); }
       e.target.value='';
     });
     if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    // 홈 화면 위젯에서 앱을 열지 않고 기록했을 수 있으므로, 웹 화면에 돌아올 때 네이티브 저장소를 다시 읽습니다.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !hasNativeWorkdayBridge()) return;
+      try {
+        const latest = JSON.parse(window.WorkdayBridge.getEntriesJson() || '{}');
+        if (latest && typeof latest === 'object' && !Array.isArray(latest)) { entries = latest; renderAll(); }
+      } catch { /* 기존 화면을 유지합니다. */ }
+    });
     renderAll();
     // Android 등 지원되는 설치형 PWA의 앱 아이콘 바로가기에서 요청한 출근/퇴근 기록을 실행합니다.
     const shortcutAction = new URLSearchParams(location.search).get('action');
