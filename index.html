@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#176b4d">
-  <meta name="description" content="출근과 퇴근 때 한 번 눌러 근무 날짜와 시간을 기록하는 개인용 달력">
+  <meta name="description" content="출근·퇴근 및 자정을 넘기는 야간·철야를 기록하는 개인용 달력">
   <title>근무일 달력</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
@@ -30,6 +30,10 @@
     .clock-button { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; border:0; background:#fff; color:var(--green-dark); border-radius:15px; padding:13px 8px; font-weight:800; font-size:14px; line-height:1.25; box-shadow:0 5px 13px rgba(0,0,0,.1); min-height:58px; }
     .clock-button:active { transform:scale(.99); }
     .clock-button .check { font-size:19px; flex:0 0 auto; }
+    .night-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; position:relative; z-index:1; }
+    .night-button { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid rgba(255,255,255,.32); background:rgba(255,255,255,.12); color:#fff; border-radius:13px; padding:10px 8px; min-height:44px; font-weight:750; font-size:12px; }
+    .night-button:active { transform:scale(.99); }
+    .night-button:disabled { opacity:.45; }
     .clock-button span:last-child { text-align:center; }
     .sort-toggle { min-height:36px; padding:7px 10px; white-space:nowrap; font-size:12px; }
     .hero-note { font-size:12px; color:#d7eee1; margin:12px 1px 0; line-height:1.5; }
@@ -49,6 +53,9 @@
     .day .dot { width:6px; height:6px; border-radius:50%; background:transparent; }
     .day.has-record { background:var(--mint); color:var(--green-dark); font-weight:750; }
     .day.has-record .dot { background:var(--green); }
+    .day.has-night:not(.selected) .night-label { color:#7650a8; }
+    .day .night-label { display:block; width:calc(100% - 4px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#7650a8; font-size:9px; line-height:11px; font-weight:750; }
+    .day.selected .night-label { color:#eadcf9; }
     .day.today:not(.selected) { border-color:#b8d6c4; }
     .day.selected { background:var(--green); color:#fff; border-color:var(--green); font-weight:800; }
     .day.selected .dot { background:#fff; }
@@ -86,6 +93,15 @@
     .record-time { color:var(--muted); font-size:12px; margin-top:3px; }
     .record-arrow { color:#8a9b91; font-size:18px; }
     .empty-state { color:var(--muted); text-align:center; padding:22px 10px; border:1px dashed #dce5de; border-radius:13px; font-size:13px; line-height:1.6; }
+    .night-sessions { display:grid; gap:10px; }
+    .night-session-card { border:1px solid #e7deef; background:#fcfaff; border-radius:14px; padding:12px; }
+    .night-session-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:12px; font-weight:750; color:#61428a; }
+    .night-fields { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .night-field label { display:block; font-size:11px; color:var(--muted); margin:0 0 5px; }
+    .night-field input { width:100%; min-width:0; border:1px solid #e2d9eb; border-radius:10px; background:#fff; padding:10px 8px; color:var(--ink); }
+    .night-field input:focus { outline:2px solid #e1d0f3; border-color:#8e6ab4; }
+    .night-remove { border:0; color:var(--red); background:transparent; font-size:12px; padding:4px 6px; }
+    .night-legend-dot { width:8px; height:8px; background:#7650a8; border-radius:50%; display:inline-block; margin-left:9px; }
     .tools { display:flex; flex-wrap:wrap; gap:8px; }
     .tools .btn { flex:1 1 135px; }
     .footnote { text-align:center; color:#7f8b83; font-size:11px; line-height:1.6; margin:14px 8px 0; }
@@ -98,7 +114,7 @@
 <body>
   <main class="app">
     <header>
-      <div class="brand"><div class="logo" aria-hidden="true">✓</div><div><h1>근무일 달력</h1><div class="subtitle">퇴근할 때 한 번 눌러 기록하세요</div></div></div>
+      <div class="brand"><div class="logo" aria-hidden="true">✓</div><div><h1>근무일 달력</h1><div class="subtitle">출근·퇴근과 야간 근무를 간단히 기록하세요</div></div></div>
       <div class="pill" id="storagePill">이 기기에 저장</div>
     </header>
 
@@ -109,7 +125,11 @@
         <button class="clock-button" id="clockInButton"><span class="check" aria-hidden="true">↗</span><span id="clockInButtonText">출근 시간 저장</span></button>
         <button class="clock-button" id="clockOutButton"><span class="check" aria-hidden="true">✓</span><span id="clockOutButtonText">퇴근 시간 저장</span></button>
       </div>
-      <div class="hero-note" id="heroNote">출근할 때는 출근 시간 저장, 퇴근할 때는 퇴근 시간 저장을 눌러 주세요. 누른 시각이 한국 시간으로 기록돼요.</div>
+      <div class="night-actions">
+        <button class="night-button" id="nightStartButton" type="button"><span aria-hidden="true">☾</span><span>야간 시작 기록</span></button>
+        <button class="night-button" id="nightEndButton" type="button"><span aria-hidden="true">✓</span><span id="nightEndButtonText">야간 종료 기록</span></button>
+      </div>
+      <div class="hero-note" id="heroNote">출근·퇴근 시간은 위 버튼으로 기록하고, 야간 근무는 별도 버튼으로 시작·종료 시각을 기록할 수 있어요.</div>
     </section>
 
     <div class="layout">
@@ -120,7 +140,7 @@
         </div>
         <div class="weekdays" aria-hidden="true"><div class="weekday">일</div><div class="weekday">월</div><div class="weekday">화</div><div class="weekday">수</div><div class="weekday">목</div><div class="weekday">금</div><div class="weekday">토</div></div>
         <div class="calendar-grid" id="calendarGrid" aria-label="근무 기록 달력"></div>
-        <div class="calendar-legend"><span class="legend-dot"></span><span>초록색은 근무 기록이 있는 날</span></div>
+        <div class="calendar-legend"><span class="legend-dot"></span><span>초록색은 근무 기록이 있는 날</span><span class="night-legend-dot"></span><span>보라색 '야간/철야'는 야간 기록</span></div>
       </section>
 
       <section class="card holiday-card">
@@ -141,10 +161,18 @@
       </section>
 
       <section class="card">
+        <div class="section-title"><h2>야간 / 철야 기록</h2><span class="record-tag" id="nightRecordTag">야간 없음</span></div>
+        <p class="helper" style="margin-top:-4px">일반 출퇴근과 별도로 야간 시작·종료를 기록해요. 자정을 넘어 다음 날이나 그 다음 날 끝나는 철야도 종료 날짜를 지정할 수 있어요.</p>
+        <div id="nightSessionsList" class="night-sessions"></div>
+        <div class="actions" style="margin-top:12px"><button class="btn" id="addNightSession" type="button">+ 야간 기록 추가</button><button class="btn primary" id="saveNightSessions" type="button">야간 기록 저장</button></div>
+        <div class="helper" style="margin-bottom:0">위쪽의 야간 시작·종료 버튼은 현재 시각을 바로 기록해요. 날짜나 시간을 고쳐야 할 때는 여기에서 수정할 수 있어요.</div>
+      </section>
+
+      <section class="card">
         <div class="section-title"><h2>근무일 복사</h2><span class="record-tag" id="monthCount">0일 근무</span></div>
         <div class="copy-row"><div class="select-wrap"><label for="copyFormat">날짜 표시 방식</label><select id="copyFormat" class="select"><option value="grouped">10월 1일, 3일, 5일</option><option value="compact">10월 1, 3, 5일</option><option value="full">10월 1일, 10월 3일, 10월 5일</option></select></div></div>
-        <div class="copy-buttons"><button class="btn primary" id="copyDates">근무 날짜 복사</button><button class="btn" id="copyTimes">날짜 + 시간 복사</button></div>
-        <div class="helper" style="margin-bottom:0">현재 달에 저장된 근무일만 복사해요. '이번 달 기록'의 최신순/오래된순 설정이 복사 순서에도 적용돼요.</div>
+        <div class="copy-buttons"><button class="btn primary" id="copyDates">근무 날짜 복사</button><button class="btn" id="copyTimes">날짜 + 시간 복사</button><button class="btn" id="copyNightOnly" style="grid-column:1/-1">야간·철야 시간만 복사</button></div>
+        <div class="helper" style="margin-bottom:0">날짜 복사는 일반 근무일과 야간 시작일부터 종료일까지의 모든 날짜를 포함해요. '날짜 + 시간'에는 일반 출퇴근 시간과 야간 시작·종료 시각이 모두 들어가요. '야간·철야 시간만 복사'는 야간 기록만 따로 복사해요.</div>
       </section>
 
       <section class="card">
@@ -167,9 +195,13 @@
     'use strict';
     const STORAGE_KEY = 'workday-calendar-v1';
     const HOLIDAY_STORAGE_KEY = 'workday-calendar-holidays-v1';
+    const NIGHT_STORAGE_KEY = 'workday-calendar-night-sessions-v1';
     const $ = (id) => document.getElementById(id);
     const dayNames = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
     let entries = loadEntries();
+    let nightSessions = loadNightSessions();
+    let nightDraftDate = null;
+    let nightDrafts = [];
     let holidaysByYear = loadHolidayData();
     let holidayLoadingYear = null;
     let holidayNoticeYear = null;
@@ -188,34 +220,40 @@
     function currentTime() { return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()); }
     function dateObj(key) { const [y,m,d] = key.split('-').map(Number); return new Date(y,m-1,d,12,0,0); }
     function dateKey(y,m,d) { return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
-    function hasNativeWorkdayBridge() {
-      return typeof window.WorkdayBridge !== 'undefined'
-        && typeof window.WorkdayBridge.getEntriesJson === 'function'
-        && typeof window.WorkdayBridge.saveEntriesJson === 'function';
-    }
     function loadEntries() {
+      try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return data && typeof data === 'object' && !Array.isArray(data) ? data : {}; }
+      catch { return {}; }
+    }
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    function validDateKey(value) {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const [y,m,d] = value.split('-').map(Number);
+      const check = new Date(y,m-1,d,12,0,0);
+      return check.getFullYear()===y && check.getMonth()===m-1 && check.getDate()===d;
+    }
+    function validTime(value) { return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value); }
+    function makeId() { return (globalThis.crypto?.randomUUID?.() || `night-${Date.now()}-${Math.random().toString(36).slice(2,10)}`); }
+    function loadNightSessions() {
       try {
-        if (hasNativeWorkdayBridge()) {
-          const nativeRaw = window.WorkdayBridge.getEntriesJson() || '{}';
-          const nativeData = JSON.parse(nativeRaw);
-          if (nativeData && typeof nativeData === 'object' && !Array.isArray(nativeData) && Object.keys(nativeData).length) return nativeData;
-          // This only migrates an existing WebView-local copy. Chrome's PWA storage is separate and must be imported via backup.
-          const localData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-          if (localData && typeof localData === 'object' && !Array.isArray(localData) && Object.keys(localData).length) {
-            window.WorkdayBridge.saveEntriesJson(JSON.stringify(localData));
-            return localData;
-          }
-          return {};
-        }
-        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-      } catch { return {}; }
+        const raw = JSON.parse(localStorage.getItem(NIGHT_STORAGE_KEY) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(s => s && typeof s === 'object' && validDateKey(s.startDate) && validTime(s.startTime))
+          .map(s => ({
+            id: typeof s.id === 'string' && s.id ? s.id : makeId(),
+            startDate: s.startDate,
+            startTime: s.startTime,
+            endDate: validDateKey(s.endDate) ? s.endDate : '',
+            endTime: validTime(s.endTime) ? s.endTime : ''
+          }));
+      } catch { return []; }
     }
-    function persist() {
-      const serialized = JSON.stringify(entries);
-      localStorage.setItem(STORAGE_KEY, serialized);
-      if (hasNativeWorkdayBridge()) window.WorkdayBridge.saveEntriesJson(serialized);
+    function persistNightSessions() { localStorage.setItem(NIGHT_STORAGE_KEY, JSON.stringify(nightSessions)); }
+    function nightSessionsForDate(key) { return nightSessions.filter(s => s.startDate === key).sort((a,b) => a.startTime.localeCompare(b.startTime)); }
+    function nightSessionsAffectingDate(key) {
+      const today = todayKey();
+      return nightSessions.filter(s => s.startDate <= key && key <= (s.endDate || today));
     }
+    function openNightSessions() { return nightSessions.filter(s => !s.endDate || !s.endTime); }
     function loadHolidayData() {
       try {
         const raw = JSON.parse(localStorage.getItem(HOLIDAY_STORAGE_KEY) || '{}');
@@ -307,12 +345,25 @@
       const d = dateObj(key); const m = d.getMonth()+1; const day = d.getDate();
       return `${withYear ? d.getFullYear()+'년 ' : ''}${m}월 ${day}일 ${dayNames[d.getDay()]}`;
     }
-    function monthEntries() { const prefix = `${visibleYear}-${String(visibleMonth).padStart(2,'0')}-`; return Object.keys(entries).filter(k => k.startsWith(prefix)).sort().map(k => ({date:k,...entries[k]})); }
+    function monthEntries() {
+      const prefix = `${visibleYear}-${String(visibleMonth).padStart(2,'0')}-`;
+      const keys = new Set();
+      for (const [key, entry] of Object.entries(entries)) {
+        if (key.startsWith(prefix) && entry && (entry.start || entry.end)) keys.add(key);
+      }
+      for (const session of nightSessions) {
+        if (session.startDate.startsWith(prefix) && session.startTime) keys.add(session.startDate);
+      }
+      return [...keys].sort().map(key => ({ date:key, start:entries[key]?.start || '', end:entries[key]?.end || '', nightSessions:nightSessionsForDate(key) }));
+    }
     function orderedMonthEntries() { const rows=monthEntries(); return newestFirst ? rows.reverse() : rows; }
-    function sortedKeys() { return Object.keys(entries).filter(k => entries[k] && typeof entries[k] === 'object').sort(); }
+    function sortedKeys() { return [...new Set([...Object.keys(entries).filter(k => entries[k] && (entries[k].start || entries[k].end)), ...nightSessions.map(s => s.startDate)])].sort(); }
     function monthName(y,m) { return `${y}년 ${m}월`; }
     function showToast(message) { const t=$('toast'); t.textContent=message; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
-    function hasEntry(key) { return Object.prototype.hasOwnProperty.call(entries,key); }
+    function hasEntry(key) {
+      const entry = entries[key];
+      return !!(entry && (entry.start || entry.end)) || nightSessions.some(s => s.startDate === key);
+    }
     function renderAll() { renderHeader(); renderCalendar(); renderEditor(); renderRecords(); renderHolidayControls(); }
     function renderHeader() {
       const key=todayKey();
@@ -320,7 +371,11 @@
       const entry=entries[key];
       $('clockInButtonText').textContent=entry && entry.start ? '출근 시간 다시 저장' : '출근 시간 저장';
       $('clockOutButtonText').textContent=entry && entry.end ? '퇴근 시간 다시 저장' : '퇴근 시간 저장';
-      $('heroNote').textContent=`${entry?.start ? `출근 ${entry.start}` : '출근 미기록'} · ${entry?.end ? `퇴근 ${entry.end}` : '퇴근 미기록'} — 버튼을 누르면 현재 한국 시간이 저장돼요.`;
+      const openNights = openNightSessions().sort((a,b) => `${b.startDate}T${b.startTime}`.localeCompare(`${a.startDate}T${a.startTime}`));
+      $('nightEndButtonText').textContent=openNights.length ? '야간 종료 시간 저장' : '야간 종료 기록';
+      $('nightEndButton').disabled=!openNights.length;
+      const nightNote = openNights.length ? ` · 야간 진행 중 (${openNights[0].startDate.slice(5).replace('-','/')} ${openNights[0].startTime} 시작)` : '';
+      $('heroNote').textContent=`${entry?.start ? `출근 ${entry.start}` : '출근 미기록'} · ${entry?.end ? `퇴근 ${entry.end}` : '퇴근 미기록'}${nightNote} — 야간이 다음 날까지 이어져도 종료 날짜가 따로 저장돼요.`;
     }
     function renderCalendar() {
       $('monthTitle').textContent=monthName(visibleYear,visibleMonth);
@@ -331,13 +386,17 @@
       const today=todayKey();
       for(let day=1;day<=total;day++){
         const key=dateKey(visibleYear,visibleMonth,day); const entry=entries[key]; const holidayNames=holidayNamesForDate(key); const holidayText=holidayNames.join(' · ');
+        const affectingNights=nightSessionsAffectingDate(key);
+        const startsTonight=nightSessions.some(session=>session.startDate===key);
+        const hasRegular=!!(entry&&(entry.start||entry.end));
         const b=document.createElement('button'); b.type='button'; b.className='day';
-        if(entry) b.classList.add('has-record'); if(holidayNames.length) b.classList.add('is-holiday'); if(key===today) b.classList.add('today'); if(key===selectedDate) b.classList.add('selected');
-        b.setAttribute('aria-label',`${formatTitle(key)}${entry?' 근무 기록 있음':''}${holidayText?` 공휴일 ${holidayText}`:''}`); if(holidayText) b.title=holidayText; b.setAttribute('aria-pressed',key===selectedDate?'true':'false');
-        const num=document.createElement('span'); num.className='num'; num.textContent=day;
-        if(holidayText){ const label=document.createElement('span'); label.className='holiday-label'; label.textContent=holidayText; b.append(num,label); } else { b.append(num); }
-        const dot=document.createElement('span'); dot.className='dot';
-        b.append(dot); b.addEventListener('click',()=>{selectedDate=key;renderCalendar();renderEditor();}); grid.appendChild(b);
+        if(hasRegular||affectingNights.length) b.classList.add('has-record'); if(startsTonight||affectingNights.length) b.classList.add('has-night'); if(holidayNames.length) b.classList.add('is-holiday'); if(key===today) b.classList.add('today'); if(key===selectedDate) b.classList.add('selected');
+        b.setAttribute('aria-label',`${formatTitle(key)}${hasRegular?' 근무 기록 있음':''}${startsTonight?' 야간 시작 기록 있음':(!startsTonight&&affectingNights.length?' 철야 진행 중':'')}${holidayText?` 공휴일 ${holidayText}`:''}`); if(holidayText) b.title=holidayText; b.setAttribute('aria-pressed',key===selectedDate?'true':'false');
+        const num=document.createElement('span'); num.className='num'; num.textContent=day; b.append(num);
+        if(holidayText){ const label=document.createElement('span'); label.className='holiday-label'; label.textContent=holidayText; b.append(label); }
+        if(startsTonight||affectingNights.length){ const label=document.createElement('span'); label.className='night-label'; label.textContent=startsTonight?'야간':'철야'; b.append(label); }
+        const dot=document.createElement('span'); dot.className='dot'; b.append(dot);
+        b.addEventListener('click',()=>{selectedDate=key;renderCalendar();renderEditor();}); grid.appendChild(b);
       }
       $('monthCount').textContent=`${monthEntries().length}일 근무`;
     }
@@ -348,8 +407,38 @@
       $('selectedHoliday').textContent=selectedHolidayNames.length ? `공휴일: ${selectedHolidayNames.join(' · ')}` : '';
       $('selectedHoliday').classList.toggle('hidden',!selectedHolidayNames.length);
       $('startTime').value=entry?.start || ''; $('endTime').value=entry?.end || '';
-      $('recordTag').textContent=entry?'근무 기록 있음':'기록 없음'; $('recordTag').classList.toggle('done',!!entry);
-      $('deleteRecord').disabled=!entry; $('deleteRecord').style.opacity=entry?'1':'.45';
+      const hasRegular=!!(entry&&(entry.start||entry.end)); const hasAny=hasEntry(selectedDate);
+      $('recordTag').textContent=hasRegular?'근무 기록 있음':(nightSessions.some(s=>s.startDate===selectedDate)?'야간 기록 있음':'기록 없음'); $('recordTag').classList.toggle('done',hasAny);
+      $('deleteRecord').disabled=!hasAny; $('deleteRecord').style.opacity=hasAny?'1':'.45';
+      nightDraftDate=selectedDate; nightDrafts=nightSessionsForDate(selectedDate).map(session=>({...session})); renderNightSessions();
+    }
+    function renderNightSessions() {
+      const list=$('nightSessionsList'); list.innerHTML='';
+      $('nightRecordTag').textContent=nightDrafts.length?`${nightDrafts.length}건 기록`:'야간 없음';
+      if(!nightDrafts.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='선택한 날짜에 야간 기록이 없어요. 위의 빠른 버튼을 누르거나 야간 기록을 추가해 주세요.';list.appendChild(empty);return;}
+      nightDrafts.forEach((session,index)=>{
+        const card=document.createElement('div');card.className='night-session-card';card.dataset.sessionId=session.id;
+        const head=document.createElement('div');head.className='night-session-head';
+        const title=document.createElement('span');title.textContent=`야간 기록 ${index+1}`;
+        const remove=document.createElement('button');remove.type='button';remove.className='night-remove';remove.dataset.removeNight=session.id;remove.textContent='이 기록 삭제';
+        head.append(title,remove);card.append(head);
+        const fields=document.createElement('div');fields.className='night-fields';
+        const fieldDefs=[['startDate','시작 날짜','date'],['startTime','시작 시간','time'],['endDate','종료 날짜 (철야 시 변경)','date'],['endTime','종료 시간','time']];
+        for(const [field,labelText,type] of fieldDefs){
+          const wrap=document.createElement('div');wrap.className='night-field';const label=document.createElement('label');label.textContent=labelText;label.htmlFor=`night-${session.id}-${field}`;
+          const input=document.createElement('input');input.type=type;input.id=`night-${session.id}-${field}`;input.dataset.field=field;input.value=session[field]||'';
+          wrap.append(label,input);fields.append(wrap);
+        }
+        card.append(fields);list.append(card);
+      });
+    }
+    function readNightDraftsFromDom() {
+      const list=$('nightSessionsList');
+      return [...list.querySelectorAll('.night-session-card')].map(card=>{
+        const data={id:card.dataset.sessionId};
+        for(const field of ['startDate','startTime','endDate','endTime']) data[field]=card.querySelector(`[data-field="${field}"]`)?.value||'';
+        return data;
+      });
     }
     function renderRecords() {
       const list=$('recordsList'); list.innerHTML=''; const rows=orderedMonthEntries();
@@ -360,7 +449,13 @@
         const b=document.createElement('button');b.type='button';b.className='record-row';
         const left=document.createElement('div');
         const title=document.createElement('div');title.className='record-date';title.textContent=formatTitle(r.date);
-        const times=document.createElement('div');times.className='record-time';times.textContent=`출근 ${r.start||'미입력'} · 퇴근 ${r.end||'미입력'}`;
+        const details=[];
+        if(r.start||r.end) details.push(`출근 ${r.start||'미입력'} · 퇴근 ${r.end||'미입력'}`);
+        for(const session of (r.nightSessions||[])){
+          const finish=session.endTime&&session.endDate ? ` → ${session.endDate===session.startDate?'':`${Number(session.endDate.slice(5,7))}/${Number(session.endDate.slice(8,10))} `}${session.endTime}` : ' · 진행 중';
+          details.push(`야간 시작 ${session.startTime}${finish}`);
+        }
+        const times=document.createElement('div');times.className='record-time';times.textContent=details.join('  |  ')||'기록 있음';
         left.append(title,times);const arrow=document.createElement('span');arrow.className='record-arrow';arrow.textContent='›';b.append(left,arrow);
         b.addEventListener('click',()=>{selectedDate=r.date;renderCalendar();renderEditor();window.scrollTo({top:$('calendarGrid').getBoundingClientRect().top+window.scrollY-95,behavior:'smooth'});});list.appendChild(b);
       });
@@ -376,6 +471,51 @@
     }
     $('clockInButton').addEventListener('click',()=>recordCurrentTime('start'));
     $('clockOutButton').addEventListener('click',()=>recordCurrentTime('end'));
+    function recordNightStart() {
+      const open=openNightSessions();
+      if(open.length){showToast('종료되지 않은 야간 기록이 있어요. 먼저 야간 종료를 기록해 주세요.');return;}
+      const date=todayKey(), time=currentTime();
+      nightSessions.push({id:makeId(),startDate:date,startTime:time,endDate:'',endTime:''});
+      persistNightSessions(); selectedDate=date; visibleYear=Number(date.slice(0,4)); visibleMonth=Number(date.slice(5,7)); renderAll();
+      showToast(`야간 시작 ${time}을 기록했어요`);
+    }
+    function recordNightEnd() {
+      const open=openNightSessions().sort((a,b)=>`${b.startDate}T${b.startTime}`.localeCompare(`${a.startDate}T${a.startTime}`));
+      if(!open.length){showToast('종료할 야간 기록이 없어요. 먼저 야간 시작을 기록해 주세요.');return;}
+      const session=open[0], endDate=todayKey(), endTime=currentTime();
+      if(`${endDate}T${endTime}` < `${session.startDate}T${session.startTime}`){alert('종료 시각이 시작 시각보다 이릅니다. 시작 날짜와 시간을 확인해 주세요.');return;}
+      session.endDate=endDate; session.endTime=endTime; persistNightSessions(); selectedDate=session.startDate; visibleYear=Number(session.startDate.slice(0,4)); visibleMonth=Number(session.startDate.slice(5,7)); renderAll();
+      const endLabel=endDate===session.startDate?endTime:`${Number(endDate.slice(5,7))}/${Number(endDate.slice(8,10))} ${endTime}`;
+      showToast(`야간 종료 ${endLabel}을 기록했어요`);
+    }
+    $('nightStartButton').addEventListener('click',recordNightStart);
+    $('nightEndButton').addEventListener('click',recordNightEnd);
+    $('addNightSession').addEventListener('click',()=>{
+      nightDrafts=readNightDraftsFromDom();
+      nightDrafts.push({id:makeId(),startDate:selectedDate,startTime:'',endDate:'',endTime:''});
+      renderNightSessions();
+    });
+    $('nightSessionsList').addEventListener('click',event=>{
+      const button=event.target.closest('[data-remove-night]'); if(!button)return;
+      nightDrafts=readNightDraftsFromDom().filter(session=>session.id!==button.dataset.removeNight);
+      renderNightSessions();
+    });
+    $('saveNightSessions').addEventListener('click',()=>{
+      const drafts=readNightDraftsFromDom(); const valid=[];
+      for(const session of drafts){
+        const blank=!session.startTime&&!session.endTime&&!session.endDate;
+        if(blank) continue;
+        if(!validDateKey(session.startDate)||!validTime(session.startTime)){alert('각 야간 기록에 시작 날짜와 시작 시간을 입력해 주세요.');return;}
+        if(Boolean(session.endDate)!==Boolean(session.endTime)){alert('야간 종료 날짜와 시간은 둘 다 입력하거나 둘 다 비워 둬야 해요.');return;}
+        if(session.endDate && (!validDateKey(session.endDate)||!validTime(session.endTime))){alert('야간 종료 날짜와 시간을 확인해 주세요.');return;}
+        if(session.endDate && `${session.endDate}T${session.endTime}` <= `${session.startDate}T${session.startTime}`){alert('야간 종료는 시작보다 뒤여야 해요. 자정을 넘겼다면 종료 날짜를 다음 날이나 실제 종료일로 바꿔 주세요.');return;}
+        valid.push({...session});
+      }
+      const otherSessions=nightSessions.filter(session=>session.startDate!==selectedDate);
+      const all=[...otherSessions,...valid];
+      if(all.filter(session=>!session.endDate||!session.endTime).length>1){alert('종료되지 않은 야간 기록이 두 개 이상 있어요. 한 건을 종료하거나 확인한 뒤 저장해 주세요.');return;}
+      nightSessions=all; persistNightSessions(); renderAll(); showToast(`${valid.length}건의 야간 기록을 저장했어요`);
+    });
     $('toggleRecordOrder').addEventListener('click',()=>{
       newestFirst=!newestFirst;
       localStorage.setItem('workday-calendar-order',newestFirst?'newest':'oldest');
@@ -388,11 +528,14 @@
     $('saveRecord').addEventListener('click',()=>{
       const start=$('startTime').value;const end=$('endTime').value;
       if(start && end && end < start && !confirm('퇴근 시간이 출근 시간보다 이른 시간으로 입력되어 있어요. 자정을 넘겨 일한 경우라면 저장해도 괜찮아요. 계속할까요?')) return;
-      entries[selectedDate]={start,end};persist();renderAll();showToast(`${formatTitle(selectedDate)} 기록을 저장했어요`);
+      if(start||end) entries[selectedDate]={start,end}; else delete entries[selectedDate];
+      persist();renderAll();showToast(`${formatTitle(selectedDate)} 기록을 저장했어요`);
     });
     $('deleteRecord').addEventListener('click',()=>{
       if(!hasEntry(selectedDate))return;
-      if(confirm(`${formatTitle(selectedDate)} 근무 기록을 삭제할까요?`)){delete entries[selectedDate];persist();renderAll();showToast('기록을 삭제했어요');}
+      if(confirm(`${formatTitle(selectedDate)}의 일반 출퇴근 기록과 이 날 시작한 야간 기록을 삭제할까요?`)){
+        delete entries[selectedDate]; nightSessions=nightSessions.filter(session=>session.startDate!==selectedDate); persist(); persistNightSessions(); renderAll(); showToast('해당 날짜의 기록을 삭제했어요');
+      }
     });
     function groupedDateText(keys, mode) {
       if(!keys.length)return '';
@@ -411,20 +554,58 @@
         const ok=document.execCommand('copy');ta.remove();showToast(ok?'복사했어요. 메시지에 붙여넣으면 돼요!':'복사가 안 됐어요. 사이트 주소가 HTTPS인지 확인해 주세요.');
       }
     }
-    $('copyDates').addEventListener('click',()=>{const rows=orderedMonthEntries();const fmt=$('copyFormat').value;const keys=rows.map(r=>r.date);copyText(groupedDateText(keys,fmt),'복사할 근무일이 아직 없어요.');});
+    $('copyDates').addEventListener('click',()=>{
+      const prefix=`${visibleYear}-${String(visibleMonth).padStart(2,'0')}-`;
+      const keys=new Set(monthEntries().map(row=>row.date));
+      // A multi-day night/overnight session counts every calendar date it spans.
+      // An unfinished session is included through today's date.
+      for(const session of nightSessions){
+        if(!validDateKey(session.startDate)) continue;
+        const endKey=session.endDate && validDateKey(session.endDate) ? session.endDate : todayKey();
+        let key=session.startDate;
+        while(key<=endKey){
+          if(key.startsWith(prefix)) keys.add(key);
+          const [year,month,day]=key.split('-').map(Number);
+          const next=new Date(Date.UTC(year,month-1,day+1,12,0,0));
+          key=`${next.getUTCFullYear()}-${String(next.getUTCMonth()+1).padStart(2,'0')}-${String(next.getUTCDate()).padStart(2,'0')}`;
+        }
+      }
+      const ordered=[...keys].sort();
+      if(newestFirst) ordered.reverse();
+      const fmt=$('copyFormat').value;
+      copyText(groupedDateText(ordered,fmt),'복사할 근무일이 아직 없어요.');
+    });
     $('copyTimes').addEventListener('click',()=>{
       const rows=orderedMonthEntries();if(!rows.length){showToast('복사할 근무일이 아직 없어요.');return;}
-      const text=rows.map(r=>{const d=dateObj(r.date);return `${d.getMonth()+1}월 ${d.getDate()}일 (출근 ${r.start||'미입력'}, 퇴근 ${r.end||'미입력'})`;}).join('\n');copyText(text,'복사할 근무일이 아직 없어요.');
+      const text=rows.map(r=>{
+        const d=dateObj(r.date); const details=[];
+        if(r.start||r.end) details.push(`출근 ${r.start||'미입력'}, 퇴근 ${r.end||'미입력'}`);
+        const nightDetails=(r.nightSessions||[]).filter(session=>session.startTime).map(session=>{
+          const start=`시작 ${session.startTime}`;
+          const end=session.endTime?`종료 ${session.endDate&&session.endDate!==session.startDate?`${dateObj(session.endDate).getMonth()+1}월 ${dateObj(session.endDate).getDate()}일 `:''}${session.endTime}`:'종료 미기록';
+          return `${start}, ${end}`;
+        });
+        if(nightDetails.length) details.push(`야간 ${nightDetails.join(' / ')}`);
+        return `${d.getMonth()+1}월 ${d.getDate()}일${details.length?` (${details.join(', ')})`:''}`;
+      }).join('\n');
+      copyText(text,'복사할 근무일이 아직 없어요.');
+    });
+    $('copyNightOnly').addEventListener('click',()=>{
+      const prefix=`${visibleYear}-${String(visibleMonth).padStart(2,'0')}-`;
+      const rows=nightSessions.filter(session=>session.startDate.startsWith(prefix)&&session.startTime).sort((a,b)=>a.startDate.localeCompare(b.startDate)||a.startTime.localeCompare(b.startTime));
+      if(newestFirst) rows.reverse();
+      const text=rows.map(session=>{
+        const d=dateObj(session.startDate);
+        const startLabel=`${d.getMonth()+1}월 ${d.getDate()}일 시작 ${session.startTime}`;
+        let endLabel='종료 미기록';
+        if(session.endDate&&session.endTime){const endDate=dateObj(session.endDate);endLabel=`${endDate.getMonth()+1}월 ${endDate.getDate()}일 종료 ${session.endTime}`;}
+        return `${startLabel} / ${endLabel}`;
+      }).join('\n');
+      copyText(text,'이번 달에 복사할 야간 기록이 없어요.');
     });
     $('exportData').addEventListener('click',()=>{
-      const payload={app:'근무일 달력',version:2,exportedAt:new Date().toISOString(),entries,holidaysByYear};
-      const json=JSON.stringify(payload,null,2);
-      if(hasNativeWorkdayBridge() && typeof window.WorkdayBridge.downloadBackup === 'function') {
-        window.WorkdayBridge.downloadBackup(json);
-        showToast('백업 파일을 저장할 위치를 선택해 주세요.');
-        return;
-      }
-      const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('백업 파일을 저장했어요');
+      const payload={app:'근무일 달력',version:3,exportedAt:new Date().toISOString(),entries,nightSessions,holidaysByYear};
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('백업 파일을 저장했어요');
     });
     $('importDataButton').addEventListener('click',()=>$('importData').click());
     $('importData').addEventListener('change',async e=>{
@@ -433,20 +614,17 @@
         const valid={};for(const [key,val] of Object.entries(imported)){if(/^\d{4}-\d{2}-\d{2}$/.test(key)&&val&&typeof val==='object'){valid[key]={start:typeof val.start==='string'?val.start:'',end:typeof val.end==='string'?val.end:''};}}
         const importedHolidays=raw.holidaysByYear&&typeof raw.holidaysByYear==='object'?raw.holidaysByYear:{};
         const validHolidays={}; for(const [year,record] of Object.entries(importedHolidays)){ if(!/^\d{4}$/.test(year)||!record||typeof record!=='object'||!record.entries||typeof record.entries!=='object')continue; const dated={}; for(const [date,value] of Object.entries(record.entries)){ if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date.startsWith(`${year}-`)){ const names=Array.isArray(value)?value:(typeof value==='string'?[value]:[]); const safe=names.filter(name=>typeof name==='string'&&name.trim()).map(name=>name.trim()); if(safe.length)dated[date]=safe; }} if(Object.keys(dated).length)validHolidays[year]={fetchedAt:typeof record.fetchedAt==='string'?record.fetchedAt:'',entries:dated}; }
-        if(!Object.keys(valid).length&&!Object.keys(validHolidays).length)throw new Error('no entries');
-        if(confirm(`${Object.keys(valid).length}개 근무일과 ${Object.keys(validHolidays).length}개 연도의 공휴일 데이터를 가져올까요? 같은 날짜의 기존 근무 기록은 백업 파일 내용으로 바뀝니다.`)){entries={...entries,...valid};holidaysByYear={...holidaysByYear,...validHolidays};persist();persistHolidayData();renderAll();showToast('백업 데이터를 가져왔어요');}
+        const validNights=Array.isArray(raw.nightSessions)?raw.nightSessions.filter(session=>session&&validDateKey(session.startDate)&&validTime(session.startTime)&&(!session.endDate&&!session.endTime||(validDateKey(session.endDate)&&validTime(session.endTime)))&&(!session.endDate||`${session.endDate}T${session.endTime}` > `${session.startDate}T${session.startTime}`)).map(session=>({id:typeof session.id==='string'&&session.id?session.id:makeId(),startDate:session.startDate,startTime:session.startTime,endDate:session.endDate||'',endTime:session.endTime||''})):[];
+        if(!Object.keys(valid).length&&!Object.keys(validHolidays).length&&!validNights.length)throw new Error('no entries');
+        if(confirm(`${Object.keys(valid).length}개 근무일, ${validNights.length}개 야간 기록, ${Object.keys(validHolidays).length}개 연도의 공휴일 데이터를 가져올까요? 같은 날짜의 기존 일반 근무 기록은 백업 파일 내용으로 바뀌고, 야간 기록은 ID가 같은 항목을 갱신해 합쳐집니다.`)){
+          entries={...entries,...valid}; holidaysByYear={...holidaysByYear,...validHolidays};
+          for(const session of validNights){const index=nightSessions.findIndex(existing=>existing.id===session.id);if(index>=0)nightSessions[index]=session;else nightSessions.push(session);}
+          persist();persistHolidayData();persistNightSessions();renderAll();showToast('백업 데이터를 가져왔어요');
+        }
       } catch { alert('올바른 근무일 달력 백업 JSON 파일이 아니에요.'); }
       e.target.value='';
     });
     if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
-    // 홈 화면 위젯에서 앱을 열지 않고 기록했을 수 있으므로, 웹 화면에 돌아올 때 네이티브 저장소를 다시 읽습니다.
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || !hasNativeWorkdayBridge()) return;
-      try {
-        const latest = JSON.parse(window.WorkdayBridge.getEntriesJson() || '{}');
-        if (latest && typeof latest === 'object' && !Array.isArray(latest)) { entries = latest; renderAll(); }
-      } catch { /* 기존 화면을 유지합니다. */ }
-    });
     renderAll();
     // Android 등 지원되는 설치형 PWA의 앱 아이콘 바로가기에서 요청한 출근/퇴근 기록을 실행합니다.
     const shortcutAction = new URLSearchParams(location.search).get('action');
