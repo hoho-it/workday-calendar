@@ -39,6 +39,7 @@
     .hero-note { font-size:12px; color:#d7eee1; margin:12px 1px 0; line-height:1.5; }
     .layout { display:grid; grid-template-columns:1fr; gap:15px; margin-top:16px; }
     .card { background:var(--paper); border:1px solid var(--line); border-radius:21px; padding:18px; box-shadow:0 3px 12px rgba(26,67,46,.025); min-width:0; }
+    .header-tools-btn { flex:0 0 auto; white-space:nowrap; padding:9px 10px; min-height:40px; font-size:12px; }
     .section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:15px; }
     .section-title h2 { font-size:16px; margin:0; letter-spacing:-.3px; }
     .month-nav { display:flex; align-items:center; gap:8px; }
@@ -86,6 +87,45 @@
     .select { width:100%; min-width:0; border:1px solid #dce5de; border-radius:12px; background:white; padding:11px 10px; }
     .copy-buttons { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .copy-buttons .btn { min-height:47px; }
+    .monthly-summary { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:11px 13px; margin:0 0 8px; border-radius:13px; background:#eaf6ee; color:var(--green-dark); }
+    .monthly-summary span { font-size:13px; font-weight:700; }
+    .monthly-summary strong { font-size:22px; line-height:1.15; letter-spacing:-.5px; }
+    .monthly-summary-note { margin:0 0 13px; }
+    .calendar-tools { display:grid; gap:8px; margin-top:12px; }
+    .bulk-controls { border:1px solid #ecdcb9; background:#fffaf0; border-radius:13px; padding:12px; }
+    .bulk-controls .helper { margin:0 0 9px; }
+    .bulk-actions { display:flex; gap:8px; }
+    .bulk-actions .btn { flex:1; }
+    .day.bulk-selected:not(.selected) { background:#fff2cf; border-color:#d5a53f; color:#684d11; }
+    .day.bulk-selected .num::after { content:' ✓'; font-size:9px; color:#ad7911; }
+    .day.bulk-selected.selected .num::after { color:#ffe5a1; }
+    .backup-status { font-size:12px; line-height:1.55; border-radius:12px; padding:10px 12px; margin:0 0 12px; background:#f3f6f3; color:var(--muted); }
+    .backup-status.needs-backup { color:#79531a; background:#fff5df; }
+    .backup-status.recent { color:var(--green-dark); background:var(--mint); }
+    .record-actions { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+    .record-actions .btn { min-height:36px; padding:7px 9px; white-space:nowrap; font-size:12px; }
+    .stats-backdrop { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:14px; padding-bottom:calc(14px + env(safe-area-inset-bottom)); background:rgba(15,35,24,.52); }
+    .stats-dialog { width:min(100%,560px); max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; border-radius:22px; background:#fff; border:1px solid var(--line); padding:18px; box-shadow:0 20px 65px rgba(0,0,0,.24); }
+    .tools-dialog { width:min(100%,520px); }
+    .tools-dialog > .card { box-shadow:none; margin:0 0 12px; padding:14px; border-radius:15px; }
+    .tools-dialog .tools-description { margin:0 0 14px; color:var(--muted); font-size:12px; line-height:1.55; }
+    .storage-note { display:inline-flex; margin-top:2px; border:1px solid var(--line); border-radius:999px; padding:7px 10px; color:var(--muted); font-size:11px; }
+    .stats-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .stats-dialog-head h2 { margin:0; font-size:18px; letter-spacing:-.4px; }
+    .stats-close { flex:0 0 auto; width:36px; height:36px; border:1px solid var(--line); background:#fff; border-radius:11px; font-size:21px; color:var(--ink); }
+    .stats-year-nav { display:flex; justify-content:center; align-items:center; gap:14px; margin-bottom:14px; }
+    .stats-year-nav strong { min-width:100px; text-align:center; font-size:17px; }
+    .stats-explainer { font-size:12px; line-height:1.5; color:var(--muted); margin:0 0 12px; }
+    .stats-month-list { display:grid; grid-template-columns:1fr; gap:7px; }
+    .stats-month-row { width:100%; display:grid; grid-template-columns:48px minmax(0,1fr) 42px; gap:9px; align-items:center; text-align:left; border:1px solid var(--line); border-radius:12px; padding:10px 11px; background:#fff; color:var(--ink); }
+    .stats-month-row:active { background:#f6faf7; }
+    .stats-month-name { font-size:13px; font-weight:750; }
+    .stats-month-stat { min-width:0; display:grid; gap:6px; }
+    .stats-count { font-size:12px; font-weight:750; text-align:right; white-space:nowrap; }
+    .stats-track { height:6px; width:100%; overflow:hidden; border-radius:999px; background:#edf1ee; }
+    .stats-track-fill { display:block; height:100%; border-radius:999px; background:#86b89a; }
+    .stats-open { color:var(--muted); font-size:11px; white-space:nowrap; }
+    @media (min-width:520px) { .stats-month-list { grid-template-columns:1fr 1fr; } }
     .records { display:grid; gap:8px; }
     .record-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line); border-radius:13px; padding:11px 12px; background:#fff; text-align:left; width:100%; }
     .record-row:active { background:#f6faf7; }
@@ -108,6 +148,7 @@
     .toast { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#17251e; color:white; font-size:13px; padding:12px 16px; border-radius:999px; box-shadow:0 8px 25px rgba(0,0,0,.2); width:max-content; max-width:calc(100vw - 30px); text-align:center; transition:opacity .2s,transform .2s; z-index:10; }
     .toast.show { opacity:1; transform:translate(-50%,0); }
     .hidden { display:none !important; }
+    @media (max-width:390px) { header { gap:8px; } .brand { gap:8px; } .logo { width:38px; height:38px; border-radius:12px; } h1 { font-size:19px; } .subtitle { font-size:11px; } .header-tools-btn { padding:8px; font-size:11px; } }
     @media (min-width:650px) { .app { padding:26px 22px 40px; } .layout { grid-template-columns:1fr 1fr; align-items:start; } .calendar-card { grid-row:span 2; } .hero { padding:24px 26px; } .day { min-height:64px; } }
   </style>
 </head>
@@ -115,7 +156,7 @@
   <main class="app">
     <header>
       <div class="brand"><div class="logo" aria-hidden="true">✓</div><div><h1>근무일 달력</h1><div class="subtitle">출근·퇴근과 야간 근무를 간단히 기록하세요</div></div></div>
-      <div class="pill" id="storagePill">이 기기에 저장</div>
+      <button class="btn header-tools-btn" id="openTools" type="button" aria-haspopup="dialog" aria-controls="toolsModal" title="공휴일 및 백업·복원 열기">공휴일·백업</button>
     </header>
 
     <section class="hero" aria-labelledby="todayDate">
@@ -141,13 +182,14 @@
         <div class="weekdays" aria-hidden="true"><div class="weekday">일</div><div class="weekday">월</div><div class="weekday">화</div><div class="weekday">수</div><div class="weekday">목</div><div class="weekday">금</div><div class="weekday">토</div></div>
         <div class="calendar-grid" id="calendarGrid" aria-label="근무 기록 달력"></div>
         <div class="calendar-legend"><span class="legend-dot"></span><span>초록색은 근무 기록이 있는 날</span><span class="night-legend-dot"></span><span>보라색 '야간/철야'는 야간 기록</span></div>
-      </section>
-
-      <section class="card holiday-card">
-        <div class="section-title"><h2>공휴일</h2><button class="btn" id="downloadHolidays" type="button">2026년 공휴일 받기</button></div>
-        <p class="holiday-status" id="holidayStatus">원할 때 연도별 공휴일을 받아 두세요. 한 번 저장하면 인터넷이 없어도 달력에 표시돼요.</p>
-        <p class="helper" style="margin:8px 0 0">버튼을 누를 때만 해당 연도 데이터를 내려받아요. 매달 자동으로 데이터를 받지 않아요.</p>
-        <a class="holiday-source" href="https://github.com/hyunbinseo/holidays-kr" target="_blank" rel="noopener noreferrer">공휴일 데이터 출처 및 안내</a>
+        <div class="calendar-tools">
+          <button class="btn" id="toggleBulkMode" type="button" aria-pressed="false">여러 날짜 근무일 추가</button>
+          <div class="bulk-controls hidden" id="bulkSelectionControls">
+            <p class="helper" id="bulkSelectionHint">근무한 날짜를 눌러 선택한 뒤 한 번에 저장할 수 있어요.</p>
+            <p class="helper" id="bulkSelectionCount" aria-live="polite">선택한 날짜: 0일</p>
+            <div class="bulk-actions"><button class="btn primary" id="saveBulkDates" type="button" disabled>선택 날짜 저장</button><button class="btn" id="endBulkMode" type="button">선택 모드 종료</button></div>
+          </div>
+        </div>
       </section>
 
       <section class="card">
@@ -169,25 +211,49 @@
       </section>
 
       <section class="card">
-        <div class="section-title"><h2>근무일 복사</h2><span class="record-tag" id="monthCount">0일 근무</span></div>
+        <div class="section-title"><h2>근무일 복사</h2></div>
         <div class="copy-row"><div class="select-wrap"><label for="copyFormat">날짜 표시 방식</label><select id="copyFormat" class="select"><option value="grouped">10월 1일, 3일, 5일</option><option value="compact">10월 1, 3, 5일</option><option value="full">10월 1일, 10월 3일, 10월 5일</option></select></div></div>
         <div class="copy-buttons"><button class="btn primary" id="copyDates">근무 날짜 복사</button><button class="btn" id="copyTimes">날짜 + 시간 복사</button><button class="btn" id="copyNightOnly" style="grid-column:1/-1">야간·철야 시간만 복사</button></div>
         <div class="helper" style="margin-bottom:0">날짜 복사는 일반 근무일과 야간 시작일부터 종료일까지의 모든 날짜를 포함해요. '날짜 + 시간'에는 일반 출퇴근 시간과 야간 시작·종료 시각이 모두 들어가요. '야간·철야 시간만 복사'는 야간 기록만 따로 복사해요.</div>
       </section>
 
       <section class="card">
-        <div class="section-title"><h2>이번 달 기록</h2><button class="btn sort-toggle" id="toggleRecordOrder" type="button" aria-pressed="true">최신순 ↓</button></div>
+        <div class="section-title"><h2>이번 달 기록</h2><div class="record-actions"><button class="btn" id="openYearStats" type="button">월별 통계</button><button class="btn sort-toggle" id="toggleRecordOrder" type="button" aria-pressed="true">최신순 ↓</button></div></div>
+        <div class="monthly-summary" aria-live="polite"><span>이번 달 근무일</span><strong id="monthCount">0일</strong></div>
+        <p class="helper monthly-summary-note">시간 없이 저장한 날도 포함해요. 야간·철야가 여러 날짜에 걸치면 해당 날짜를 각각 세고, 같은 날짜는 한 번만 계산해요. 총 근무시간은 계산하지 않아요.</p>
         <div id="recordsList" class="records"></div>
       </section>
 
-      <section class="card">
-        <div class="section-title"><h2>백업 / 복원</h2></div>
-        <div class="helper" style="margin-top:-4px">기록은 이 기기의 브라우저에 저장돼요. PC에서도 같은 기록을 보려면 휴대폰에서 백업 파일을 내려받아 PC에서 복원해 주세요.</div>
-        <div class="tools"><button class="btn" id="exportData">기록 백업하기</button><button class="btn" id="importDataButton">백업 파일 가져오기</button><input class="hidden" id="importData" type="file" accept="application/json,.json"></div>
-      </section>
     </div>
     <p class="footnote">기록은 기본적으로 이 기기에만 저장됩니다. 브라우저 데이터 삭제 전 백업해 주세요.<br>홈 화면 아이콘으로 쓰려면 HTTPS 주소에 배포한 뒤 '홈 화면에 추가'를 선택하세요.</p>
   </main>
+  <div class="stats-backdrop hidden" id="toolsModal" role="presentation">
+    <section class="stats-dialog tools-dialog" role="dialog" aria-modal="true" aria-labelledby="toolsHeading" tabindex="-1">
+      <div class="stats-dialog-head"><h2 id="toolsHeading">공휴일 · 백업 / 복원</h2><button class="stats-close" id="closeTools" type="button" aria-label="공휴일 및 백업 창 닫기">×</button></div>
+      <p class="tools-description">자주 쓰는 달력 화면은 간단하게 유지하고, 공휴일과 백업 기능은 필요할 때 여기에서 열어 사용하세요.</p>
+      <section class="card holiday-card">
+        <div class="section-title"><h2>공휴일</h2><button class="btn" id="downloadHolidays" type="button">2026년 공휴일 받기</button></div>
+        <p class="holiday-status" id="holidayStatus">원할 때 연도별 공휴일을 받아 두세요. 한 번 저장하면 인터넷이 없어도 달력에 표시돼요.</p>
+        <p class="helper" style="margin:8px 0 0">버튼을 누를 때만 해당 연도 데이터를 내려받아요. 매달 자동으로 데이터를 받지 않아요.</p>
+        <a class="holiday-source" href="https://github.com/hyunbinseo/holidays-kr" target="_blank" rel="noopener noreferrer">공휴일 데이터 출처 및 안내</a>
+      </section>
+      <section class="card backup-card">
+        <div class="section-title"><h2>백업 / 복원</h2></div>
+        <div class="helper" style="margin-top:-4px">기록은 이 기기의 브라우저에 저장돼요. PC에서도 같은 기록을 보려면 휴대폰에서 백업 파일을 내려받아 PC에서 복원해 주세요.</div>
+        <p class="backup-status" id="backupStatus" aria-live="polite">백업 상태를 확인하고 있어요…</p>
+        <div class="tools"><button class="btn" id="exportData" type="button">기록 백업하기</button><button class="btn" id="importDataButton" type="button">백업 파일 가져오기</button><input class="hidden" id="importData" type="file" accept="application/json,.json"></div>
+      </section>
+      <div class="storage-note">기록은 이 기기의 브라우저에 저장됩니다.</div>
+    </section>
+  </div>
+  <div class="stats-backdrop hidden" id="yearStatsModal" role="presentation">
+    <section class="stats-dialog" role="dialog" aria-modal="true" aria-labelledby="yearStatsHeading" aria-describedby="yearStatsDescription" tabindex="-1">
+      <div class="stats-dialog-head"><h2 id="yearStatsHeading">월별 근무일 통계</h2><button class="stats-close" id="closeYearStats" type="button" aria-label="통계 닫기">×</button></div>
+      <div class="stats-year-nav"><button class="icon-btn" id="statsPrevYear" type="button" aria-label="이전 연도">‹</button><strong id="statsYearLabel">2026년</strong><button class="icon-btn" id="statsNextYear" type="button" aria-label="다음 연도">›</button></div>
+      <p class="stats-explainer" id="yearStatsDescription">각 달의 근무일 수예요. 시간을 입력하지 않은 근무일도 포함하며, 야간·철야가 걸친 날짜는 하루씩 세고 같은 날짜는 중복 계산하지 않아요. 원하는 달을 누르면 해당 달력으로 이동해요.</p>
+      <div class="stats-month-list" id="statsMonthList"></div>
+    </section>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -196,6 +262,7 @@
     const STORAGE_KEY = 'workday-calendar-v1';
     const HOLIDAY_STORAGE_KEY = 'workday-calendar-holidays-v1';
     const NIGHT_STORAGE_KEY = 'workday-calendar-night-sessions-v1';
+    const LAST_BACKUP_STORAGE_KEY = 'workday-calendar-last-backup-v1';
     const $ = (id) => document.getElementById(id);
     const dayNames = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
     let entries = loadEntries();
@@ -209,8 +276,11 @@
     let selectedDate = todayKey();
     let visibleYear = Number(selectedDate.slice(0,4));
     let visibleMonth = Number(selectedDate.slice(5,7));
+    let statsYear = visibleYear;
     let toastTimer;
     let newestFirst = localStorage.getItem('workday-calendar-order') !== 'oldest';
+    let bulkSelectionMode = false;
+    const bulkSelectedDates = new Set();
 
     function seoulParts(date = new Date()) {
       const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
@@ -225,6 +295,42 @@
       catch { return {}; }
     }
     function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    function getLastBackupDate() {
+      try {
+        const value = localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
+        if (!value) return null;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      } catch { return null; }
+    }
+    function setLastBackupDate(value) {
+      try {
+        if (value && !Number.isNaN(new Date(value).getTime())) {
+          localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date(value).toISOString());
+        }
+      } catch { /* The backup file is still created if local storage is unavailable. */ }
+      renderBackupStatus();
+    }
+    function renderBackupStatus() {
+      const status = $('backupStatus');
+      if (!status) return;
+      const last = getLastBackupDate();
+      status.classList.remove('needs-backup', 'recent');
+      if (!last) {
+        status.textContent = '아직 이 브라우저에서 백업 파일을 만든 기록이 없어요. 기록 백업하기를 눌러 JSON 파일을 내려받아 안전한 곳에 보관해 주세요.';
+        status.classList.add('needs-backup');
+        return;
+      }
+      const formatted = new Intl.DateTimeFormat('ko-KR', {year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'}).format(last);
+      const days = Math.max(0, Math.floor((Date.now() - last.getTime()) / 86400000));
+      if (days >= 7) {
+        status.textContent = `마지막 백업 파일 생성: ${formatted}. ${days}일이 지났어요. 최신 기록을 백업하는 걸 추천해요.`;
+        status.classList.add('needs-backup');
+      } else {
+        status.textContent = `마지막 백업 파일 생성: ${formatted}. ${days === 0 ? '오늘 백업했어요.' : `${days}일 전 백업했어요.`}`;
+        status.classList.add('recent');
+      }
+    }
     function validDateKey(value) {
       if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
       const [y,m,d] = value.split('-').map(Number);
@@ -359,6 +465,91 @@
       return [...keys].sort().map(key => ({ date:key, start:entries[key]?.start || '', end:entries[key]?.end || '', nightSessions:nightSessionsForDate(key) }));
     }
     function orderedMonthEntries() { const rows=monthEntries(); return newestFirst ? rows.reverse() : rows; }
+    // Counts distinct calendar dates for any month. Night/overnight sessions contribute
+    // every date they span, while overlapping normal/night records count only once.
+    function workedDayKeysForMonth(year, month) {
+      const monthStart = dateKey(year, month, 1);
+      const monthEnd = dateKey(year, month, new Date(year, month, 0).getDate());
+      const keys = new Set();
+      for (const [key, entry] of Object.entries(entries)) {
+        if (validDateKey(key) && key >= monthStart && key <= monthEnd && entry && typeof entry === 'object') keys.add(key);
+      }
+      const today = todayKey();
+      for (const session of nightSessions) {
+        if (!validDateKey(session.startDate) || !validTime(session.startTime)) continue;
+        const sessionEnd = session.endDate && session.endTime && validDateKey(session.endDate) && validTime(session.endTime)
+          ? session.endDate
+          : today;
+        const from = session.startDate > monthStart ? session.startDate : monthStart;
+        const to = sessionEnd < monthEnd ? sessionEnd : monthEnd;
+        if (from > to) continue;
+        let key = from;
+        while (key <= to) {
+          keys.add(key);
+          const [y, m, d] = key.split('-').map(Number);
+          const next = new Date(Date.UTC(y, m - 1, d + 1, 12, 0, 0));
+          key = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}-${String(next.getUTCDate()).padStart(2, '0')}`;
+        }
+      }
+      return [...keys].sort();
+    }
+    function monthWorkedDayKeys() { return workedDayKeysForMonth(visibleYear, visibleMonth); }
+    function renderYearStats() {
+      $('statsYearLabel').textContent = `${statsYear}년`;
+      const counts = Array.from({length:12}, (_,index) => ({ month:index+1, count:workedDayKeysForMonth(statsYear,index+1).length }));
+      // 월별 막대의 길이를 비교할 때만 최댓값을 사용하고, 최다 근무월은 별도로 강조하지 않는다.
+      const maxCount = Math.max(0, ...counts.map(item => item.count));
+      const list = $('statsMonthList');
+      list.innerHTML = '';
+      counts.forEach(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'stats-month-row';
+        button.setAttribute('aria-label', `${statsYear}년 ${item.month}월, 근무일 ${item.count}일. 달력 열기`);
+        const monthLabel = document.createElement('span');
+        monthLabel.className = 'stats-month-name';
+        monthLabel.textContent = `${item.month}월`;
+        const stat = document.createElement('span');
+        stat.className = 'stats-month-stat';
+        const track = document.createElement('span');
+        track.className = 'stats-track';
+        const fill = document.createElement('span');
+        fill.className = 'stats-track-fill';
+        fill.style.width = `${maxCount ? item.count / maxCount * 100 : 0}%`;
+        track.appendChild(fill);
+        stat.appendChild(track);
+        const count = document.createElement('span');
+        count.className = 'stats-count';
+        count.textContent = `${item.count}일`;
+        const open = document.createElement('span');
+        open.className = 'stats-open';
+        open.textContent = '보기 ›';
+        button.append(monthLabel, stat, count);
+        // Keep a small navigation cue in the accessible label; the count remains compact.
+        button.title = `${statsYear}년 ${item.month}월 달력 보기`;
+        button.addEventListener('click', () => {
+          visibleYear = statsYear;
+          visibleMonth = item.month;
+          selectedDate = dateKey(statsYear, item.month, 1);
+          closeYearStats();
+          renderAll();
+          window.scrollTo({top:0,behavior:'smooth'});
+        });
+        list.appendChild(button);
+      });
+    }
+    function openYearStats() {
+      statsYear = visibleYear;
+      renderYearStats();
+      $('yearStatsModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      $('closeYearStats').focus();
+    }
+    function closeYearStats() {
+      $('yearStatsModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      $('openYearStats').focus();
+    }
     function sortedKeys() { return [...new Set([...Object.keys(entries).filter(k => entries[k] && typeof entries[k] === 'object'), ...nightSessions.map(s => s.startDate)])].sort(); }
     function monthName(y,m) { return `${y}년 ${m}월`; }
     function showToast(message) { const t=$('toast'); t.textContent=message; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
@@ -371,7 +562,20 @@
     function hasEntry(key) {
       return hasRegularRecord(key) || nightSessions.some(s => s.startDate === key);
     }
-    function renderAll() { renderHeader(); renderCalendar(); renderEditor(); renderRecords(); renderHolidayControls(); }
+    function renderBulkControls() {
+      const toggle = $('toggleBulkMode');
+      const panel = $('bulkSelectionControls');
+      if (!toggle || !panel) return;
+      // Mode control only starts selection; while selecting, use the explicit end button inside the panel.
+      toggle.textContent = bulkSelectionMode ? '날짜 선택 중…' : '여러 날짜 근무일 추가';
+      toggle.setAttribute('aria-pressed', bulkSelectionMode ? 'true' : 'false');
+      toggle.disabled = bulkSelectionMode;
+      panel.classList.toggle('hidden', !bulkSelectionMode);
+      $('bulkSelectionCount').textContent = `선택한 날짜: ${bulkSelectedDates.size}일`;
+      $('saveBulkDates').disabled = bulkSelectedDates.size === 0;
+      $('bulkSelectionHint').textContent = '근무한 날짜를 눌러 선택하세요. 다른 달로 이동해도 선택은 유지돼요. 저장 전에는 실제 근무 기록에 반영되지 않아요.';
+    }
+    function renderAll() { renderHeader(); renderCalendar(); renderEditor(); renderRecords(); renderHolidayControls(); renderBackupStatus(); }
     function renderHeader() {
       const key=todayKey();
       $('todayDate').textContent=formatTitle(key,true);
@@ -399,14 +603,24 @@
         const hasRegular=hasRegularRecord(key);
         const b=document.createElement('button'); b.type='button'; b.className='day';
         if(hasRegular||affectingNights.length) b.classList.add('has-record'); if(startsTonight||affectingNights.length) b.classList.add('has-night'); if(holidayNames.length) b.classList.add('is-holiday'); if(key===today) b.classList.add('today'); if(key===selectedDate) b.classList.add('selected');
-        b.setAttribute('aria-label',`${formatTitle(key)}${hasRegular?' 근무 기록 있음':''}${startsTonight?' 야간 시작 기록 있음':(!startsTonight&&affectingNights.length?' 철야 진행 중':'')}${holidayText?` 공휴일 ${holidayText}`:''}`); if(holidayText) b.title=holidayText; b.setAttribute('aria-pressed',key===selectedDate?'true':'false');
+        const bulkSelected = bulkSelectionMode && bulkSelectedDates.has(key);
+        if(bulkSelected) b.classList.add('bulk-selected');
+        b.setAttribute('aria-label',`${formatTitle(key)}${hasRegular?' 근무 기록 있음':''}${startsTonight?' 야간 시작 기록 있음':(!startsTonight&&affectingNights.length?' 철야 진행 중':'')}${bulkSelected?' 선택됨':''}${holidayText?` 공휴일 ${holidayText}`:''}`); if(holidayText) b.title=holidayText; b.setAttribute('aria-pressed',bulkSelectionMode?(bulkSelected?'true':'false'):(key===selectedDate?'true':'false'));
         const num=document.createElement('span'); num.className='num'; num.textContent=day; b.append(num);
         if(holidayText){ const label=document.createElement('span'); label.className='holiday-label'; label.textContent=holidayText; b.append(label); }
         if(startsTonight||affectingNights.length){ const label=document.createElement('span'); label.className='night-label'; label.textContent=startsTonight?'야간':'철야'; b.append(label); }
         const dot=document.createElement('span'); dot.className='dot'; b.append(dot);
-        b.addEventListener('click',()=>{selectedDate=key;renderCalendar();renderEditor();}); grid.appendChild(b);
+        b.addEventListener('click',()=>{
+          if (bulkSelectionMode) {
+            if (bulkSelectedDates.has(key)) bulkSelectedDates.delete(key); else bulkSelectedDates.add(key);
+            renderCalendar();
+            return;
+          }
+          selectedDate=key;renderCalendar();renderEditor();
+        }); grid.appendChild(b);
       }
-      $('monthCount').textContent=`${monthEntries().length}일 근무`;
+      $('monthCount').textContent=`${monthWorkedDayKeys().length}일`;
+      renderBulkControls();
     }
     function renderEditor() {
       $('editorTitle').textContent=formatTitle(selectedDate);
@@ -478,6 +692,40 @@
       entries[key][field]=now;
       persist(); selectedDate=key;visibleYear=Number(key.slice(0,4));visibleMonth=Number(key.slice(5,7));renderAll();showToast(`오늘 ${label} 시간 ${now} 저장 완료`);
     }
+    $('toggleBulkMode').addEventListener('click',()=>{
+      if (bulkSelectionMode) return;
+      bulkSelectionMode = true;
+      bulkSelectedDates.clear();
+      renderCalendar();
+      showToast('근무했던 날짜를 선택한 뒤 저장을 눌러 주세요');
+    });
+    $('endBulkMode').addEventListener('click',()=>{
+      const discardedCount = bulkSelectedDates.size;
+      bulkSelectionMode = false;
+      bulkSelectedDates.clear();
+      renderCalendar();
+      showToast(discardedCount ? `${discardedCount}개 선택을 저장하지 않고 취소했어요` : '선택 모드를 종료했어요');
+    });
+    $('saveBulkDates').addEventListener('click',()=>{
+      const selected = [...bulkSelectedDates].filter(validDateKey).sort();
+      if (!selected.length) { showToast('먼저 근무한 날짜를 선택해 주세요'); return; }
+      // Selecting the dates is an explicit action, so save immediately without an extra confirmation dialog.
+      // Existing clock-in/out times are preserved.
+      for (const key of selected) {
+        const old = entries[key] && typeof entries[key] === 'object' ? entries[key] : {};
+        entries[key] = {
+          ...old,
+          start: typeof old.start === 'string' ? old.start : '',
+          end: typeof old.end === 'string' ? old.end : '',
+          worked: true
+        };
+      }
+      persist();
+      bulkSelectionMode = false;
+      bulkSelectedDates.clear();
+      renderAll();
+      showToast(`${selected.length}개 날짜를 근무일로 저장했어요`);
+    });
     $('clockInButton').addEventListener('click',()=>recordCurrentTime('start'));
     $('clockOutButton').addEventListener('click',()=>recordCurrentTime('end'));
     function recordNightStart() {
@@ -531,7 +779,34 @@
       renderRecords();
       showToast(newestFirst?'이번 달 기록을 최신순으로 정렬했어요':'이번 달 기록을 오래된순으로 정렬했어요');
     });
+    $('openTools').addEventListener('click',()=>{
+      renderHolidayControls();
+      renderBackupStatus();
+      $('toolsModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      $('closeTools').focus();
+    });
+    $('closeTools').addEventListener('click',()=>{
+      $('toolsModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      $('openTools').focus();
+    });
+    $('toolsModal').addEventListener('click',event=>{
+      if(event.target === $('toolsModal')) $('closeTools').click();
+    });
     $('downloadHolidays').addEventListener('click',fetchYearHolidays);
+    $('openYearStats').addEventListener('click', openYearStats);
+    $('closeYearStats').addEventListener('click', closeYearStats);
+    $('statsPrevYear').addEventListener('click', () => { statsYear--; renderYearStats(); });
+    $('statsNextYear').addEventListener('click', () => { statsYear++; renderYearStats(); });
+    $('yearStatsModal').addEventListener('click', event => {
+      if (event.target === $('yearStatsModal')) closeYearStats();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!$('yearStatsModal').classList.contains('hidden')) closeYearStats();
+      else if (!$('toolsModal').classList.contains('hidden')) $('closeTools').click();
+    });
     $('prevMonth').addEventListener('click',()=>{visibleMonth--;if(visibleMonth<1){visibleMonth=12;visibleYear--;}renderCalendar();renderRecords();renderHolidayControls();});
     $('nextMonth').addEventListener('click',()=>{visibleMonth++;if(visibleMonth>12){visibleMonth=1;visibleYear++;}renderCalendar();renderRecords();renderHolidayControls();});
     $('saveRecord').addEventListener('click',()=>{
@@ -614,8 +889,11 @@
       copyText(text,'이번 달에 복사할 야간 기록이 없어요.');
     });
     $('exportData').addEventListener('click',()=>{
-      const payload={app:'근무일 달력',version:4,exportedAt:new Date().toISOString(),entries,nightSessions,holidaysByYear};
-      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('백업 파일을 저장했어요');
+      const exportedAt = new Date().toISOString();
+      const payload={app:'근무일 달력',version:6,exportedAt,entries,nightSessions,holidaysByYear};
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`근무일-백업-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+      setLastBackupDate(exportedAt);
+      showToast('백업 파일 다운로드를 시작했어요. 파일이 내려받아졌는지 확인해 주세요.');
     });
     $('importDataButton').addEventListener('click',()=>$('importData').click());
     $('importData').addEventListener('change',async e=>{
@@ -629,7 +907,9 @@
         if(confirm(`${Object.keys(valid).length}개 근무일, ${validNights.length}개 야간 기록, ${Object.keys(validHolidays).length}개 연도의 공휴일 데이터를 가져올까요? 같은 날짜의 기존 일반 근무 기록은 백업 파일 내용으로 바뀌고, 야간 기록은 ID가 같은 항목을 갱신해 합쳐집니다.`)){
           entries={...entries,...valid}; holidaysByYear={...holidaysByYear,...validHolidays};
           for(const session of validNights){const index=nightSessions.findIndex(existing=>existing.id===session.id);if(index>=0)nightSessions[index]=session;else nightSessions.push(session);}
-          persist();persistHolidayData();persistNightSessions();renderAll();showToast('백업 데이터를 가져왔어요');
+          persist();persistHolidayData();persistNightSessions();
+          if (typeof raw.exportedAt === 'string' && !Number.isNaN(new Date(raw.exportedAt).getTime())) setLastBackupDate(raw.exportedAt);
+          renderAll();showToast('백업 데이터를 가져왔어요');
         }
       } catch { alert('올바른 근무일 달력 백업 JSON 파일이 아니에요.'); }
       e.target.value='';
