@@ -50,6 +50,32 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "야간 시작 기록",
+      "short_name": "야간 시작",
+      "description": "현재 시각을 야간 근무 시작으로 기록",
+      "url": "./?action=night-start",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "야간 종료 기록",
+      "short_name": "야간 종료",
+      "description": "진행 중인 야간 근무의 종료 시각을 현재 시각으로 기록",
+      "url": "./?action=night-end",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
