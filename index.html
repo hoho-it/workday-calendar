@@ -331,7 +331,7 @@
           <p class="restore-line"><span>야간·철야</span><strong id="restoreCurrentNights">0건</strong></p>
         </div>
       </div>
-      <p class="restore-notice" id="restoreNotice">'백업으로 통째로 교체'를 선택하면, 덮어쓰기 직전에 현재 폰 기록을 JSON 파일로 자동 백업합니다.</p>
+      <p class="restore-notice" id="restoreNotice">'백업으로 통째로 교체'를 선택하면 지금 폰에 있는 기록이 모두 사라지고 백업 파일의 내용으로 바뀝니다. 지금 기록을 남겨 두려면 먼저 '기록 백업하기'로 내려받아 주세요.</p>
       <p class="restore-hint">합치기는 백업에 있는 날짜만 백업 내용으로 바꾸고, 백업에 없는 기존 기록은 그대로 둡니다.</p>
       <div class="restore-actions">
         <button class="btn primary" id="restoreMerge" type="button">기존 기록에 합치기</button>
@@ -1365,8 +1365,6 @@
     function applyRestorePreview(mode) {
       if (!pendingRestore) return;
       const data = pendingRestore;
-      // 통째로 교체하기 전에는 지금 폰의 기록을 먼저 파일로 내려받아 둡니다.
-      if (mode === 'replace') downloadBackupFile(`workday-backup-before-restore-${todayKey()}.json`);
       if (mode === 'merge') {
         // 같은 날짜는 백업 내용으로 바뀌고, 백업에 없는 기존 기록은 그대로 남습니다.
         entries = {...entries,...data.workdays};
@@ -1384,7 +1382,7 @@
       if (mode === 'merge' && data.exportedAt) setLastBackupDate(data.exportedAt);
       closeRestorePreview();
       renderAll();
-      showToast(mode === 'merge' ? '백업을 기존 기록에 합쳤어요' : '현재 기록을 먼저 백업한 뒤 통째로 교체했어요');
+      showToast(mode === 'merge' ? '백업을 기존 기록에 합쳤어요' : '백업 파일의 내용으로 통째로 교체했어요');
     }
     $('exportData').addEventListener('click', exportBackup);
     $('backupNow').addEventListener('click', exportBackup);
