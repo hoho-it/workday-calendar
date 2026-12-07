@@ -349,8 +349,8 @@
     const HOLIDAY_STORAGE_KEY = 'workday-calendar-holidays-v1';
     const NIGHT_STORAGE_KEY = 'workday-calendar-night-sessions-v1';
     const LAST_BACKUP_STORAGE_KEY = 'workday-calendar-last-backup-v1';
-    const APP_VERSION = 7;
-    const RELEASE_TAG = 'v6';
+    const APP_VERSION = 8;
+    const RELEASE_TAG = 'v7';
     // 종료를 누르지 않은 야간 기록은 시작일과 그 다음 날까지만 근무일로 계산합니다.
     const UNCLOSED_NIGHT_SPAN_DAYS = 1;
     const BACKUP_BANNER_DAYS = 14;
@@ -393,11 +393,98 @@
       const next = new Date(Date.UTC(y, m-1, d + days, 12, 0, 0));
       return `${next.getUTCFullYear()}-${String(next.getUTCMonth()+1).padStart(2,'0')}-${String(next.getUTCDate()).padStart(2,'0')}`;
     }
-    function loadEntries() {
-      try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return data && typeof data === 'object' && !Array.isArray(data) ? data : {}; }
-      catch { return {}; }
+    // --- 안드로이드 앱(홈 화면 위젯) 연동 -------------------------------------
+    // window.WorkdayBridge 는 근무일 달력 안드로이드 앱의 WebView 안에서만 존재합니다.
+    // 일반 모바일·PC 브라우저에서는 아래 함수들이 모두 곧바로 false 를 돌려주므로 기존 동작과 같습니다.
+    function nativeBridge() {
+      const bridge = typeof window !== 'undefined' ? window.WorkdayBridge : null;
+      return bridge && typeof bridge === 'object' ? bridge : null;
     }
-    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    function hasNativeEntryBridge() {
+      const bridge = nativeBridge();
+      return Boolean(bridge && typeof bridge.getEntriesJson === 'function' && typeof bridge.saveEntriesJson === 'function');
+    }
+    function hasNativeNightBridge() {
+      const bridge = nativeBridge();
+      return Boolean(bridge && typeof bridge.getNightSessionsJson === 'function' && typeof bridge.saveNightSessionsJson === 'function');
+    }
+    function readNativeJson(getter) {
+      try { const raw = getter(); return typeof raw === 'string' && raw ? JSON.parse(raw) : null; }
+      catch { return null; }
+    }
+    // 한쪽에만 있는 날짜·시간은 살리고, 같은 칸에 양쪽 값이 있으면 달력(웹) 값을 씁니다.
+    function mergeEntryMap(webMap, nativeMap) {
+      const out = {...(webMap || {})};
+      if (!nativeMap || typeof nativeMap !== 'object' || Array.isArray(nativeMap)) return out;
+      for (const [key, nativeEntry] of Object.entries(nativeMap)) {
+        if (!validDateKey(key) || !nativeEntry || typeof nativeEntry !== 'object' || Array.isArray(nativeEntry)) continue;
+        const web = out[key] && typeof out[key] === 'object' && !Array.isArray(out[key]) ? out[key] : null;
+        const start = (web && typeof web.start === 'string' && web.start) || (validTime(nativeEntry.start) ? nativeEntry.start : '');
+        const end = (web && typeof web.end === 'string' && web.end) || (validTime(nativeEntry.end) ? nativeEntry.end : '');
+        if (!start && !end && !(web && web.worked)) continue;
+        out[key] = {...(web || {}), start, end, worked: true};
+      }
+      return out;
+    }
+    // 야간 기록은 id 로 같은 건을 알아보고, 위젯에서 새로 만든 건은 달력에 더합니다.
+    function mergeNightList(webList, nativeList) {
+      const out = Array.isArray(webList) ? webList.map(session => ({...session})) : [];
+      const known = new Set(out.map(session => session.id));
+      if (Array.isArray(nativeList)) {
+        for (const raw of nativeList) {
+          if (!raw || typeof raw !== 'object' || !validDateKey(raw.startDate) || !validTime(raw.startTime)) continue;
+          const id = typeof raw.id === 'string' && raw.id ? raw.id : '';
+          if (!id || known.has(id)) continue;
+          known.add(id);
+          out.push({
+            id,
+            startDate: raw.startDate,
+            startTime: raw.startTime,
+            endDate: validDateKey(raw.endDate) ? raw.endDate : '',
+            endTime: validTime(raw.endTime) ? raw.endTime : ''
+          });
+        }
+      }
+      return out.sort((a,b) => a.startDate.localeCompare(b.startDate) || a.startTime.localeCompare(b.startTime));
+    }
+    // 위젯이 앱을 열지 않고 남긴 기록을 읽어 옵니다. pushBack 이면 합친 결과를 위젯 저장소에도 씁니다.
+    function pullNativeChanges({pushBack = false} = {}) {
+      let changed = false;
+      if (hasNativeEntryBridge()) {
+        const native = readNativeJson(() => window.WorkdayBridge.getEntriesJson());
+        const merged = mergeEntryMap(entries, native);
+        if (JSON.stringify(merged) !== JSON.stringify(entries)) { entries = merged; changed = true; }
+        if (pushBack) { try { window.WorkdayBridge.saveEntriesJson(JSON.stringify(entries)); } catch { /* 다음 저장 때 다시 맞춥니다. */ } }
+      }
+      if (hasNativeNightBridge()) {
+        const native = readNativeJson(() => window.WorkdayBridge.getNightSessionsJson());
+        const merged = mergeNightList(nightSessions, native);
+        if (JSON.stringify(merged) !== JSON.stringify(nightSessions)) { nightSessions = merged; changed = true; }
+        if (pushBack) { try { window.WorkdayBridge.saveNightSessionsJson(JSON.stringify(nightSessions)); } catch { /* 다음 저장 때 다시 맞춥니다. */ } }
+      }
+      return changed;
+    }
+    function writeLocalCache() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch { /* 저장 공간이 가득 차도 화면은 그대로 씁니다. */ }
+      try { localStorage.setItem(NIGHT_STORAGE_KEY, JSON.stringify(nightSessions)); } catch { /* 저장 공간이 가득 차도 화면은 그대로 씁니다. */ }
+    }
+    function applyNativeChanges() {
+      if (!pullNativeChanges()) return;
+      writeLocalCache();
+      renderAll();
+    }
+    function loadEntries() {
+      let web = {};
+      try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); web = data && typeof data === 'object' && !Array.isArray(data) ? data : {}; }
+      catch { web = {}; }
+      if (!hasNativeEntryBridge()) return web;
+      return mergeEntryMap(web, readNativeJson(() => window.WorkdayBridge.getEntriesJson()));
+    }
+    function persist() {
+      const serialized = JSON.stringify(entries);
+      try { localStorage.setItem(STORAGE_KEY, serialized); } catch { /* 저장 공간이 가득 차도 위젯에는 넘깁니다. */ }
+      if (hasNativeEntryBridge()) { try { window.WorkdayBridge.saveEntriesJson(serialized); } catch { /* 브리지 오류는 화면을 막지 않습니다. */ } }
+    }
     function getLastBackupDate() {
       try {
         const value = localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
@@ -443,20 +530,28 @@
     function validTime(value) { return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value); }
     function makeId() { return (globalThis.crypto?.randomUUID?.() || `night-${Date.now()}-${Math.random().toString(36).slice(2,10)}`); }
     function loadNightSessions() {
+      let web = [];
       try {
         const raw = JSON.parse(localStorage.getItem(NIGHT_STORAGE_KEY) || '[]');
-        if (!Array.isArray(raw)) return [];
-        return raw.filter(s => s && typeof s === 'object' && validDateKey(s.startDate) && validTime(s.startTime))
-          .map(s => ({
-            id: typeof s.id === 'string' && s.id ? s.id : makeId(),
-            startDate: s.startDate,
-            startTime: s.startTime,
-            endDate: validDateKey(s.endDate) ? s.endDate : '',
-            endTime: validTime(s.endTime) ? s.endTime : ''
-          }));
-      } catch { return []; }
+        if (Array.isArray(raw)) {
+          web = raw.filter(s => s && typeof s === 'object' && validDateKey(s.startDate) && validTime(s.startTime))
+            .map(s => ({
+              id: typeof s.id === 'string' && s.id ? s.id : makeId(),
+              startDate: s.startDate,
+              startTime: s.startTime,
+              endDate: validDateKey(s.endDate) ? s.endDate : '',
+              endTime: validTime(s.endTime) ? s.endTime : ''
+            }));
+        }
+      } catch { web = []; }
+      if (!hasNativeNightBridge()) return web;
+      return mergeNightList(web, readNativeJson(() => window.WorkdayBridge.getNightSessionsJson()));
     }
-    function persistNightSessions() { localStorage.setItem(NIGHT_STORAGE_KEY, JSON.stringify(nightSessions)); }
+    function persistNightSessions() {
+      const serialized = JSON.stringify(nightSessions);
+      try { localStorage.setItem(NIGHT_STORAGE_KEY, serialized); } catch { /* 저장 공간이 가득 차도 위젯에는 넘깁니다. */ }
+      if (hasNativeNightBridge()) { try { window.WorkdayBridge.saveNightSessionsJson(serialized); } catch { /* 브리지 오류는 화면을 막지 않습니다. */ } }
+    }
     function nightSessionsForDate(key) { return nightSessions.filter(s => s.startDate === key).sort((a,b) => a.startTime.localeCompare(b.startTime)); }
     // 야간 기록이 실제로 영향을 주는 마지막 날짜입니다.
     // 종료가 기록된 건 실제 종료일을, 아직 종료되지 않은 건 시작일 + 1일까지만 인정합니다.
@@ -1443,6 +1538,15 @@
           if (document.visibilityState === 'visible') registration.update().catch(() => {});
         });
       }).catch(() => {});
+    }
+    // 위젯(안드로이드 앱 저장소)과 한 번 맞춰 두고, 앱 화면으로 돌아올 때마다 다시 확인합니다.
+    if (hasNativeEntryBridge() || hasNativeNightBridge()) {
+      try { pullNativeChanges({pushBack: true}); writeLocalCache(); } catch { /* 첫 화면은 달력에 있는 값으로 그립니다. */ }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { try { applyNativeChanges(); } catch { /* 화면을 그대로 둡니다. */ } }
+      });
+      // 안드로이드 MainActivity 가 앱으로 돌아올 때 직접 불러 주는 입구입니다.
+      window.workdayNativeSync = () => { try { applyNativeChanges(); } catch { /* 화면을 그대로 둡니다. */ } };
     }
     $('appVersion').textContent = `버전 ${APP_VERSION} · ${RELEASE_TAG}`;
     renderStorageStatus();
