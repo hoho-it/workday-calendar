@@ -1,7 +1,7 @@
 // 근무일 달력 서비스 워커
 // - 화면(index.html)은 network-first: 새로 배포한 내용이 바로 보이고, 오프라인일 때만 캐시로 뜹니다.
 // - 아이콘 같은 고정 파일은 cache-first: 한 번 받아 두고 빠르게 씁니다.
-const CACHE_NAME = 'workday-calendar-v7-widget-bridge';
+const CACHE_NAME = 'workday-calendar-v8-android-backup';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 // 새 버전 알림 기능이 없던 예전 화면들. 이 화면이 떠 있을 때는 배너를 기다릴 수 없어 바로 교체합니다.
 const LEGACY_CACHE_NAMES = ['workday-calendar-v4-widget-bridge'];

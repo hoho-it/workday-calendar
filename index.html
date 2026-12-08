@@ -349,8 +349,8 @@
     const HOLIDAY_STORAGE_KEY = 'workday-calendar-holidays-v1';
     const NIGHT_STORAGE_KEY = 'workday-calendar-night-sessions-v1';
     const LAST_BACKUP_STORAGE_KEY = 'workday-calendar-last-backup-v1';
-    const APP_VERSION = 8;
-    const RELEASE_TAG = 'v7';
+    const APP_VERSION = 9;
+    const RELEASE_TAG = 'v8';
     // 종료를 누르지 않은 야간 기록은 시작일과 그 다음 날까지만 근무일로 계산합니다.
     const UNCLOSED_NIGHT_SPAN_DAYS = 1;
     const BACKUP_BANNER_DAYS = 14;
@@ -407,6 +407,10 @@
     function hasNativeNightBridge() {
       const bridge = nativeBridge();
       return Boolean(bridge && typeof bridge.getNightSessionsJson === 'function' && typeof bridge.saveNightSessionsJson === 'function');
+    }
+    function hasNativeBackupBridge() {
+      const bridge = nativeBridge();
+      return Boolean(bridge && typeof bridge.downloadBackup === 'function');
     }
     function readNativeJson(getter) {
       try { const raw = getter(); return typeof raw === 'string' && raw ? JSON.parse(raw) : null; }
@@ -1372,10 +1376,20 @@
     function buildBackupPayload(exportedAt) {
       return {app:'근무일 달력',version:APP_VERSION,exportedAt,entries,nightSessions,holidaysByYear};
     }
-    // 백업 JSON을 내려받습니다. 생성한 백업의 시각을 반환해 마지막 백업 상태에 반영합니다.
+    // 백업 JSON을 내려받습니다. 안드로이드 앱 안에서는 기기의 폴더 선택 창을 엽니다.
+    // 생성한 백업의 시각을 반환해 마지막 백업 상태에 반영합니다.
     function downloadBackupFile(filename, {markBackup = true} = {}) {
       const exportedAt = new Date().toISOString();
-      const blob = new Blob([JSON.stringify(buildBackupPayload(exportedAt),null,2)],{type:'application/json'});
+      const jsonText = JSON.stringify(buildBackupPayload(exportedAt), null, 2);
+      // 안드로이드 WebView 는 <a download> 를 무시하므로 네이티브 저장 창에 넘깁니다.
+      if (hasNativeBackupBridge()) {
+        try {
+          window.WorkdayBridge.downloadBackup(jsonText);
+          if (markBackup) setLastBackupDate(exportedAt);
+          return exportedAt;
+        } catch { /* 브리지 호출이 실패하면 아래 브라우저 다운로드로 넘어갑니다. */ }
+      }
+      const blob = new Blob([jsonText],{type:'application/json'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = filename;
@@ -1386,7 +1400,9 @@
     function exportBackup() {
       downloadBackupFile(`근무일-백업-${todayKey()}.json`);
       renderNotices();
-      showToast('백업 파일 다운로드를 시작했어요. 파일이 내려받아졌는지 확인해 주세요.');
+      showToast(hasNativeBackupBridge()
+        ? '저장할 폴더를 선택해 주세요.'
+        : '백업 파일 다운로드를 시작했어요. 파일이 내려받아졌는지 확인해 주세요.');
     }
     // 백업 파일을 복원 가능한 형태로 다듬습니다. 쓸 수 있는 기록이 하나도 없으면 null입니다.
     function normalizeBackupPayload(raw) {
